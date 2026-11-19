@@ -1,0 +1,72 @@
+"""Collect the per-model result files into results/summary.json and the monitor page's data file.
+
+    python scripts/summarise.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EVAL = ROOT / "results" / "eval"
+ORDER = ["qwen3.5:4b", "gemma3:4b", "llama3.2:3b", "rules-stub"]
+KEEP = ("tasks", "passed", "success_rate", "success_by_type", "passed_by_type", "count_by_type", "success_test_split",
+        "citation", "refusal", "tool_call_correctness", "tool_first_call_valid", "unexpected_writes",
+        "memory_recall", "leakage_rate",
+        "digest_key_point_coverage", "digest_decision_recall", "digest_action_recall", "llm_calls", "llm_errors",
+        "error_rate", "latency_ms_p50", "latency_ms_p95", "task_latency_ms_p50", "task_latency_ms_p95",
+        "prompt_tokens", "completion_tokens", "tokens_per_task", "cache_hit_rate", "cached_calls")
+
+
+def load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def coerced_calls(run: dict) -> int:
+    return sum(r.get("coerced_calls", 0) for r in run["tasks"] if r["type"] in ("tool", "memory"))
+
+
+def main() -> int:
+    runs = {}
+    for path in sorted(EVAL.glob("*__*.json")):
+        d = load(path)
+        runs.setdefault(d["model"], {})[d["phase"]] = d
+    models = []
+    task_set = None
+    dates = set()
+    for name in sorted(runs, key=lambda m: ORDER.index(m) if m in ORDER else len(ORDER)):
+        cold, warm = runs[name].get("cold"), runs[name].get("warm")
+        if cold is None:
+            continue
+        task_set = task_set or cold["task_set"]
+        dates.add(cold["run_date"])
+        row = {"model": name, "model_digest": cold.get("model_digest"), "wall_seconds": cold["wall_seconds"],
+               **{k: cold["summary"][k] for k in KEEP}, "coerced_tool_calls": coerced_calls(cold)}
+        if warm is not None:
+            ws = warm["summary"]
+            same = [a["passed"] == b["passed"] for a, b in zip(cold["tasks"], warm["tasks"])]
+            row["warm"] = {"latency_ms_p50": ws["latency_ms_p50"], "latency_ms_p95": ws["latency_ms_p95"],
+                           "cache_hit_rate": ws["cache_hit_rate"], "passed": ws["passed"],
+                           "wall_seconds": warm["wall_seconds"], "same_outcome_tasks": sum(same),
+                           "prompt_tokens": ws["prompt_tokens"], "completion_tokens": ws["completion_tokens"]}
+            if "paraphrases" in warm:
+                p = warm["paraphrases"]
+                row["paraphrases"] = {k: p[k] for k in ("tasks", "passed", "originals_passed", "llm_calls", "cached_calls")}
+            dates.add(warm["run_date"])
+        models.append(row)
+    out = {"task_set": task_set, "run_dates": sorted(dates), "models": models}
+    (ROOT / "results" / "summary.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n",
+                                                   encoding="utf-8", newline="\n")
+    body = json.dumps(out, indent=1, sort_keys=True)
+    (ROOT / "monitor" / "data.json").write_text(body + "\n", encoding="utf-8", newline="\n")
+    # The same data as a script, so the page also works when opened straight from disk.
+    (ROOT / "monitor" / "data.js").write_text("window.MONITOR_DATA = " + body + ";\n", encoding="utf-8", newline="\n")
+    for m in models:
+        print(f"{m['model']:12s} {m['passed']}/{m['tasks']}  p50 {m['latency_ms_p50']}  p95 {m['latency_ms_p95']}  "
+              f"warm p50 {m.get('warm', {}).get('latency_ms_p50')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

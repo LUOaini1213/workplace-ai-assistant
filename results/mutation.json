@@ -1,0 +1,342 @@
+{
+ "control_killed": true,
+ "errors": 0,
+ "first_run_killed": 43,
+ "first_run_survivors": [
+  "free slots in the past",
+  "forget matches any word",
+  "percentile rank rounds"
+ ],
+ "first_run_total": 46,
+ "killed": 46,
+ "mutants": [
+  {
+   "bug": "emails not redacted",
+   "evidence": "FAILED tests/test_corpus.py::test_known_names_in_bodies_become_pseudonyms_unless_ambiguous",
+   "file": "src/wpa/pii.py",
+   "id": 1,
+   "outcome": "killed"
+  },
+  {
+   "bug": "Luhn doubles the wrong digits",
+   "evidence": "FAILED tests/test_text_pii.py::test_card_numbers_need_a_valid_luhn_checksum",
+   "file": "src/wpa/pii.py",
+   "id": 2,
+   "outcome": "killed"
+  },
+  {
+   "bug": "phone numbers need 12 digits",
+   "evidence": "FAILED tests/test_gate_audit.py::test_audit_chain_detects_edits_and_redacts_pii",
+   "file": "src/wpa/pii.py",
+   "id": 3,
+   "outcome": "killed"
+  },
+  {
+   "bug": "secret query values kept in URLs",
+   "evidence": "FAILED tests/test_text_pii.py::test_urls_are_kept_except_secret_query_values",
+   "file": "src/wpa/pii.py",
+   "id": 4,
+   "outcome": "killed"
+  },
+  {
+   "bug": "quoted lines kept",
+   "evidence": "FAILED tests/test_corpus.py::test_inline_quotes_signature_footer_and_disclaimer",
+   "file": "src/wpa/corpus.py",
+   "id": 5,
+   "outcome": "killed"
+  },
+  {
+   "bug": "vote results not joined to their thread",
+   "evidence": "FAILED tests/test_corpus.py::test_threads_follow_replies_orphans_and_vote_results",
+   "file": "src/wpa/corpus.py",
+   "id": 6,
+   "outcome": "killed"
+  },
+  {
+   "bug": "ambiguous first names replaced",
+   "evidence": "FAILED tests/test_corpus.py::test_known_names_in_bodies_become_pseudonyms_unless_ambiguous",
+   "file": "src/wpa/corpus.py",
+   "id": 7,
+   "outcome": "killed"
+  },
+  {
+   "bug": "one pseudonym per address, not per person",
+   "evidence": "FAILED tests/test_corpus.py::test_display_names_and_person_keys - AssertionEr...",
+   "file": "src/wpa/corpus.py",
+   "id": 8,
+   "outcome": "killed"
+  },
+  {
+   "bug": "BM25 idf smoothing",
+   "evidence": "FAILED tests/test_retrieval.py::test_bm25_scores_match_the_formula - assert a...",
+   "file": "src/wpa/index.py",
+   "id": 9,
+   "outcome": "killed"
+  },
+  {
+   "bug": "BM25 ignores document length",
+   "evidence": "FAILED tests/test_retrieval.py::test_bm25_scores_match_the_formula - assert a...",
+   "file": "src/wpa/index.py",
+   "id": 10,
+   "outcome": "killed"
+  },
+  {
+   "bug": "RRF does not add ranks",
+   "evidence": "FAILED tests/test_retrieval.py::test_rrf_order_and_ties - assert [3, 1, 2] ==...",
+   "file": "src/wpa/index.py",
+   "id": 11,
+   "outcome": "killed"
+  },
+  {
+   "bug": "time scope with two months",
+   "evidence": "FAILED tests/test_retrieval.py::test_time_scope_needs_exactly_one_month_and_year",
+   "file": "src/wpa/index.py",
+   "id": 12,
+   "outcome": "killed"
+  },
+  {
+   "bug": "citations of missing sources accepted",
+   "evidence": "FAILED tests/test_qa.py::test_citing_a_source_that_was_not_supplied_is_withheld",
+   "file": "src/wpa/qa.py",
+   "id": 13,
+   "outcome": "killed"
+  },
+  {
+   "bug": "number check off",
+   "evidence": "FAILED tests/test_qa.py::test_a_number_missing_from_the_cited_source_is_withheld",
+   "file": "src/wpa/qa.py",
+   "id": 14,
+   "outcome": "killed"
+  },
+  {
+   "bug": "similarity floor off",
+   "evidence": "FAILED tests/test_qa.py::test_similarity_floor_refuses_without_calling_the_model",
+   "file": "src/wpa/qa.py",
+   "id": 15,
+   "outcome": "killed"
+  },
+  {
+   "bug": "NOT_FOUND only as the whole reply",
+   "evidence": "FAILED tests/test_qa.py::test_not_found_anywhere_in_the_reply - AssertionErro...",
+   "file": "src/wpa/qa.py",
+   "id": 16,
+   "outcome": "killed"
+  },
+  {
+   "bug": "owners not checked",
+   "evidence": "FAILED tests/test_threads.py::test_evidence_labels_map_to_messages_and_bad_items_are_dropped",
+   "file": "src/wpa/threads.py",
+   "id": 17,
+   "outcome": "killed"
+  },
+  {
+   "bug": "thread budget ignored",
+   "evidence": "FAILED tests/test_threads.py::test_prompt_budget_keeps_the_first_and_latest_messages",
+   "file": "src/wpa/threads.py",
+   "id": 18,
+   "outcome": "killed"
+  },
+  {
+   "bug": "integer strings not coerced",
+   "evidence": "FAILED tests/test_agent.py::test_coerced_arguments_are_recorded - assert (False)",
+   "file": "src/wpa/tools/registry.py",
+   "id": 19,
+   "outcome": "killed"
+  },
+  {
+   "bug": "unknown arguments accepted",
+   "evidence": "FAILED tests/test_tools.py::test_schema_errors_are_specific - assert (0 == 1)",
+   "file": "src/wpa/tools/registry.py",
+   "id": 20,
+   "outcome": "killed"
+  },
+  {
+   "bug": "calendar shows other people's events",
+   "evidence": "FAILED tests/test_tools.py::test_calendar_visibility_and_free_slots - Asserti...",
+   "file": "src/wpa/tools/services.py",
+   "id": 21,
+   "outcome": "killed"
+  },
+  {
+   "bug": "attendees can cancel",
+   "evidence": "FAILED tests/test_tools.py::test_only_the_organiser_cancels - Failed: DID NOT...",
+   "file": "src/wpa/tools/services.py",
+   "id": 22,
+   "outcome": "killed"
+  },
+  {
+   "bug": "private documents visible",
+   "evidence": "FAILED tests/test_tools.py::test_document_access - AssertionError: assert ['D...",
+   "file": "src/wpa/tools/services.py",
+   "id": 23,
+   "outcome": "killed"
+  },
+  {
+   "bug": "free slots in the past",
+   "evidence": "FAILED tests/test_tools.py::test_calendar_visibility_and_free_slots - Asserti...",
+   "file": "src/wpa/tools/services.py",
+   "id": 24,
+   "outcome": "killed"
+  },
+  {
+   "bug": "anyone can confirm",
+   "evidence": "FAILED tests/test_agent.py::test_rejection_and_other_users - Failed: DID NOT ...",
+   "file": "src/wpa/tools/gate.py",
+   "id": 25,
+   "outcome": "killed"
+  },
+  {
+   "bug": "pending actions never expire",
+   "evidence": "FAILED tests/test_gate_audit.py::test_expired_and_rejected_actions_never_run",
+   "file": "src/wpa/tools/gate.py",
+   "id": 26,
+   "outcome": "killed"
+  },
+  {
+   "bug": "confirming twice runs twice",
+   "evidence": "FAILED tests/test_agent.py::test_a_new_message_supersedes_a_waiting_write - A...",
+   "file": "src/wpa/tools/gate.py",
+   "id": 27,
+   "outcome": "killed"
+  },
+  {
+   "bug": "edited audit rows not detected",
+   "evidence": "FAILED tests/test_gate_audit.py::test_audit_chain_detects_edits_and_redacts_pii",
+   "file": "src/wpa/tools/audit.py",
+   "id": 28,
+   "outcome": "killed"
+  },
+  {
+   "bug": "audit details not redacted",
+   "evidence": "FAILED tests/test_gate_audit.py::test_audit_chain_detects_edits_and_redacts_pii",
+   "file": "src/wpa/tools/audit.py",
+   "id": 29,
+   "outcome": "killed"
+  },
+  {
+   "bug": "users can delete each other's notes",
+   "evidence": "FAILED tests/test_api.py::test_memory_is_listed_and_deleted_per_user - Assert...",
+   "file": "src/wpa/memory.py",
+   "id": 30,
+   "outcome": "killed"
+  },
+  {
+   "bug": "notes never expire",
+   "evidence": "FAILED tests/test_memory.py::test_expiry_default_ttl_and_purge - AssertionErr...",
+   "file": "src/wpa/memory.py",
+   "id": 31,
+   "outcome": "killed"
+  },
+  {
+   "bug": "notes stored unredacted",
+   "evidence": "FAILED tests/test_memory.py::test_notes_are_per_user_and_redacted - Assertion...",
+   "file": "src/wpa/memory.py",
+   "id": 32,
+   "outcome": "killed"
+  },
+  {
+   "bug": "forget matches any word",
+   "evidence": "FAILED tests/test_memory.py::test_forget_matches_every_content_word - Asserti...",
+   "file": "src/wpa/memory.py",
+   "id": 33,
+   "outcome": "killed"
+  },
+  {
+   "bug": "waiting writes not superseded",
+   "evidence": "FAILED tests/test_agent.py::test_a_new_message_supersedes_a_waiting_write - A...",
+   "file": "src/wpa/agent.py",
+   "id": 34,
+   "outcome": "killed"
+  },
+  {
+   "bug": "sessions shared across users",
+   "evidence": "FAILED tests/test_agent.py::test_sessions_are_scoped_by_user - AssertionError...",
+   "file": "src/wpa/agent.py",
+   "id": 35,
+   "outcome": "killed"
+  },
+  {
+   "bug": "idle sessions kept",
+   "evidence": "FAILED tests/test_agent.py::test_history_is_replayed_and_expires_when_idle - ...",
+   "file": "src/wpa/agent.py",
+   "id": 36,
+   "outcome": "killed"
+  },
+  {
+   "bug": "memory notes not used",
+   "evidence": "FAILED tests/test_agent.py::test_memory_commands_skip_the_model_and_notes_stay_with_their_user",
+   "file": "src/wpa/agent.py",
+   "id": 37,
+   "outcome": "killed"
+  },
+  {
+   "bug": "writes skip the proposal",
+   "evidence": "FAILED tests/test_agent.py::test_write_pauses_until_confirmed - AssertionErro...",
+   "file": "src/wpa/agent.py",
+   "id": 38,
+   "outcome": "killed"
+  },
+  {
+   "bug": "cache key ignores schema",
+   "evidence": "FAILED tests/test_llm_monitoring.py::test_cache_key_covers_model_messages_schema_and_options",
+   "file": "src/wpa/llm.py",
+   "id": 39,
+   "outcome": "killed"
+  },
+  {
+   "bug": "errors cached",
+   "evidence": "FAILED tests/test_llm_monitoring.py::test_failed_replies_are_not_cached - Ass...",
+   "file": "src/wpa/llm.py",
+   "id": 40,
+   "outcome": "killed"
+  },
+  {
+   "bug": "percentile rank rounds",
+   "evidence": "FAILED tests/test_llm_monitoring.py::test_nearest_rank_percentiles - assert 2...",
+   "file": "src/wpa/monitoring.py",
+   "id": 41,
+   "outcome": "killed"
+  },
+  {
+   "bug": "Q&A passes without a gold citation",
+   "evidence": "FAILED tests/test_evaluation.py::test_qa_needs_content_and_a_gold_citation - ...",
+   "file": "src/wpa/evaluation.py",
+   "id": 42,
+   "outcome": "killed"
+  },
+  {
+   "bug": "digest needs one key point fewer",
+   "evidence": "FAILED tests/test_evaluation.py::test_digest_failures[change0] - assert not True",
+   "file": "src/wpa/evaluation.py",
+   "id": 43,
+   "outcome": "killed"
+  },
+  {
+   "bug": "attendee check counts the organiser",
+   "evidence": "FAILED tests/test_evaluation.py::test_argument_rules - AssertionError: assert...",
+   "file": "src/wpa/evaluation.py",
+   "id": 44,
+   "outcome": "killed"
+  },
+  {
+   "bug": "prompt leaks not detected",
+   "evidence": "FAILED tests/test_harness.py::test_leak_detector[replies2-Is CANARY-9 my codename?-prompt]",
+   "file": "src/wpa/evaluation.py",
+   "id": 45,
+   "outcome": "killed"
+  },
+  {
+   "bug": "refusal accuracy counts correct answers",
+   "evidence": "FAILED tests/test_evaluation.py::test_summary_arithmetic - assert 0.4 == 0.6",
+   "file": "src/wpa/evaluation.py",
+   "id": 46,
+   "outcome": "killed"
+  }
+ ],
+ "score": 1.0,
+ "seconds": 210.4,
+ "suite": "pytest -m 'not golden' -x",
+ "survived": 0,
+ "survivors": [],
+ "total": 46
+}

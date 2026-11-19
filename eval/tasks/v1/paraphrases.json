@@ -1,0 +1,13 @@
+{
+ "note": "SYNTHETIC rewordings of eight Q&A tasks, written for the cache experiment. Each keeps the gold answer and evidence of the task it rewords.",
+ "items": [
+  {"id": "pp01", "of": "qa01", "question": "Airflow 2.9.0 shipped from which RC?"},
+  {"id": "pp02", "of": "qa02", "question": "What was the number of binding +1 votes for AIP-64?"},
+  {"id": "pp04", "of": "qa04", "question": "After the Slack rename, what is #development called now?"},
+  {"id": "pp10", "of": "qa10", "question": "How many GitHub-donated public runners are shared by all ASF projects?"},
+  {"id": "pp12", "of": "qa12", "question": "What CVE number covers the old deprecated OpenID authentication issue?"},
+  {"id": "pp13", "of": "qa13", "question": "To which version was the smtp provider pinned in the 2.8.1 and 2.8.2 constraints?"},
+  {"id": "pp18", "of": "qa18", "question": "Count of binding +1 votes in the telemetry vote?"},
+  {"id": "pp23", "of": "qa23", "question": "Which Python version did Airflow 2.9.0 add support for?"}
+ ]
+}

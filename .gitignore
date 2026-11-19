@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raw mailing-list messages and everything rebuilt from their text stay local
+data/raw/
+data/index/
+data/private/
+
+# Local run artefacts: full model outputs, caches, service state
+runs/
+cache/
+state/
+*.sqlite
+*.sqlite-journal
+*.db

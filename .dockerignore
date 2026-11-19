@@ -1,0 +1,15 @@
+.git
+.venv
+.github
+.pytest_cache
+__pycache__
+data/raw
+data/index
+data/private
+cache
+runs
+state
+tests
+scripts
+eval
+docs

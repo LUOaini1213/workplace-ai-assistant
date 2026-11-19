@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant monitor</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+  --series-1: #2a78d6; --series-2: #eb6834; --critical: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #d95926; --critical: #d03b3b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+  --series-1: #3987e5; --series-2: #d95926; --critical: #d03b3b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+       font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 32px 0 8px; }
+p.note { color: var(--text-secondary); margin: 4px 0 0; max-width: 72ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px;
+        margin-top: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px;
+        min-width: 0; }
+.card h3 { font-size: 14px; margin: 0; }
+.card .sub { color: var(--text-secondary); font-size: 12px; margin: 2px 0 8px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 12px; }
+svg .value { fill: var(--text-primary); }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+                       margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--surface-1); border: 1px solid var(--border);
+        border-radius: 8px; font-size: 13px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap;
+         font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 600; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+       border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; display: none;
+       box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+[tabindex]:focus { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Assistant monitor</h1>
+  <p class="note" id="about">Evaluation results per model, from the committed result files. When the page is served
+    by the API, the live section below shows the calls made since the service started.</p>
+
+  <div class="grid" id="charts"></div>
+
+  <h2>Per-model table</h2>
+  <div class="table-wrap"><table id="table"></table></div>
+
+  <h2>Live service</h2>
+  <p class="note" id="live-note">Loading live metrics...</p>
+  <div class="table-wrap"><table id="live"></table></div>
+</main>
+<div id="tip" role="status"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const tip = document.getElementById("tip");
+const fmt = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString("en", {maximumFractionDigits: d, minimumFractionDigits: d});
+const pct = v => v == null ? "–" : fmt(100 * v, 1) + "%";
+const dur = ms => ms == null ? "–" : ms >= 1000 ? fmt(ms / 1000, 1) + " s" : fmt(ms, 1) + " ms";
+const STUB = "rules-stub";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+function showTip(evt, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = evt.target.getBoundingClientRect ? evt.target.getBoundingClientRect() : {left: 0, top: 0};
+  const x = evt.clientX != null && evt.clientX > 0 ? evt.clientX : r.left + 20;
+  const y = evt.clientY != null && evt.clientY > 0 ? evt.clientY : r.top;
+  tip.style.left = Math.min(x + 12, window.innerWidth - 220) + "px";
+  tip.style.top = (y + 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+// Bar with a square baseline end and a 4px rounded data end.
+function barPath(x0, x1, y, h) {
+  const r = Math.min(4, Math.max(0, x1 - x0), h / 2);
+  return `M${x0},${y} H${x1 - r} Q${x1},${y} ${x1},${y + r} V${y + h - r} Q${x1},${y + h} ${x1 - r},${y + h} H${x0} Z`;
+}
+function niceMax(v) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+// series: [{key, label, color}]; rows: [{name, values: {key: number}}]
+function barChart({title, sub, rows, series, max, unit, decimals = 0, asPct = false}) {
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = `<h3>${esc(title)}</h3><p class="sub">${esc(sub)}</p>` +
+    (series.length > 1 ? `<div class="legend">${series.map(s => `<span style="--c:${s.color}">${esc(s.label)}</span>`).join("")}</div>` : "");
+  const labelW = 110, W = 420, bar = 14, gap = 2, group = series.length * bar + (series.length - 1) * gap, rowH = group + 14;
+  const H = rows.length * rowH + 24, x0 = labelW, x1 = W - 56;
+  const top = max != null ? max : niceMax(Math.max(...rows.flatMap(r => series.map(s => r.values[s.key] || 0))));
+  const sx = v => x0 + (x1 - x0) * Math.min(1, Math.max(0, v / top));
+  const show = v => asPct ? pct(v) : fmt(v, decimals) + (unit ? " " + unit : "");
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4, x = sx(v);
+    svg += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 20}" stroke="var(--grid)" stroke-width="1"/>` +
+           `<text x="${x}" y="${H - 6}" text-anchor="middle">${asPct ? fmt(100 * v, 0) + "%" : fmt(v, v < 10 && top < 10 ? 1 : 0)}</text>`;
+  }
+  svg += `<line x1="${x0}" x2="${x0}" y1="0" y2="${H - 20}" stroke="var(--axis)" stroke-width="1"/>`;
+  rows.forEach((r, i) => {
+    const gy = i * rowH + 6;
+    svg += `<text x="${labelW - 8}" y="${gy + group / 2 + 4}" text-anchor="end">${esc(r.name)}</text>`;
+    series.forEach((s, j) => {
+      const v = r.values[s.key], y = gy + j * (bar + gap);
+      if (v == null) { svg += `<text x="${x0 + 4}" y="${y + bar - 3}" class="empty">no data</text>`; return; }
+      const label = `${r.name}, ${s.label}: ${show(v)}`;
+      svg += `<path d="${barPath(x0, Math.max(x0 + 1, sx(v)), y, bar)}" fill="${s.color}" tabindex="0" aria-label="${esc(label)}" data-tip="${esc(label)}"/>`;
+      if (series.length === 1 || j === series.length - 1) svg += `<text class="value" x="${sx(v) + 6}" y="${y + bar - 3}">${show(v)}</text>`;
+    });
+  });
+  svg += "</svg>";
+  card.insertAdjacentHTML("beforeend", svg);
+  card.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("mouseleave", hideTip);
+    el.addEventListener("focus", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("blur", hideTip);
+  });
+  return card;
+}
+
+// p50 to p95 range per model: one series, the two ends labelled once in the subtitle.
+function rangeChart({title, sub, rows}) {
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = `<h3>${esc(title)}</h3><p class="sub">${esc(sub)}</p>`;
+  const labelW = 110, W = 420, rowH = 28, H = rows.length * rowH + 24, x0 = labelW, x1 = W - 56;
+  const top = niceMax(Math.max(...rows.map(r => r.p95 || 0)));
+  const sx = v => x0 + (x1 - x0) * v / top;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4, x = sx(v);
+    svg += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 20}" stroke="var(--grid)" stroke-width="1"/>` +
+           `<text x="${x}" y="${H - 6}" text-anchor="middle">${fmt(v / 1000, top < 10000 ? 1 : 0)} s</text>`;
+  }
+  rows.forEach((r, i) => {
+    const y = i * rowH + 14;
+    svg += `<text x="${labelW - 8}" y="${y + 4}" text-anchor="end">${esc(r.name)}</text>`;
+    if (r.p50 == null) return;
+    const label = `${r.name}: p50 ${dur(r.p50)}, p95 ${dur(r.p95)}`;
+    svg += `<g tabindex="0" aria-label="${esc(label)}" data-tip="${esc(label)}">` +
+      `<rect x="${sx(r.p50) - 6}" y="${y - 12}" width="${sx(r.p95) - sx(r.p50) + 12}" height="24" fill="transparent"/>` +
+      `<line x1="${sx(r.p50)}" x2="${sx(r.p95)}" y1="${y}" y2="${y}" stroke="var(--series-1)" stroke-width="2" stroke-linecap="round"/>` +
+      `<circle cx="${sx(r.p50)}" cy="${y}" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>` +
+      `<circle cx="${sx(r.p95)}" cy="${y}" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/></g>` +
+      `<text class="value" x="${sx(r.p95) + 10}" y="${y + 4}">${dur(r.p95)}</text>`;
+  });
+  svg += "</svg>";
+  card.insertAdjacentHTML("beforeend", svg);
+  card.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("mouseleave", hideTip);
+    el.addEventListener("focus", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("blur", hideTip);
+  });
+  return card;
+}
+
+// Two measures per model on a log axis (cold and warm cache differ by orders of magnitude).
+function logDotChart({title, sub, rows, series}) {
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = `<h3>${esc(title)}</h3><p class="sub">${esc(sub)}</p>` +
+    `<div class="legend">${series.map(s => `<span style="--c:${s.color}">${esc(s.label)}</span>`).join("")}</div>`;
+  const vals = rows.flatMap(r => series.map(s => r.values[s.key])).filter(v => v > 0);
+  const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...vals)))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...vals))));
+  const labelW = 110, W = 420, rowH = 30, H = rows.length * rowH + 24, x0 = labelW, x1 = W - 70;
+  const sx = v => x0 + (x1 - x0) * (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for (let e = Math.log10(lo); e <= Math.log10(hi); e++) {
+    const v = Math.pow(10, e), x = sx(v);
+    svg += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 20}" stroke="var(--grid)" stroke-width="1"/>` +
+           `<text x="${x}" y="${H - 6}" text-anchor="middle">${dur(v).replace(".0 ", " ")}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const y = i * rowH + 14;
+    svg += `<text x="${labelW - 8}" y="${y + 4}" text-anchor="end">${esc(r.name)}</text>`;
+    const pts = series.filter(s => r.values[s.key] > 0);
+    if (pts.length === 2) {
+      svg += `<line x1="${sx(r.values[pts[0].key])}" x2="${sx(r.values[pts[1].key])}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="2"/>`;
+    }
+    pts.forEach(s => {
+      const v = r.values[s.key], label = `${r.name}, ${s.label}: ${dur(v)}`;
+      svg += `<g tabindex="0" aria-label="${esc(label)}" data-tip="${esc(label)}">` +
+        `<rect x="${sx(v) - 12}" y="${y - 12}" width="24" height="24" fill="transparent"/>` +
+        `<circle cx="${sx(v)}" cy="${y}" r="5" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2"/></g>`;
+    });
+  });
+  svg += "</svg>";
+  card.insertAdjacentHTML("beforeend", svg);
+  card.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("mouseleave", hideTip);
+    el.addEventListener("focus", e => showTip(e, esc(el.dataset.tip)));
+    el.addEventListener("blur", hideTip);
+  });
+  return card;
+}
+
+function render(data) {
+  const models = data.models || [];
+  const charts = document.getElementById("charts");
+  if (!models.length) { charts.innerHTML = '<p class="empty">No evaluation results yet.</p>'; return; }
+  document.getElementById("about").textContent =
+    `Task set ${data.task_set.version} (${data.task_set.tasks} tasks), run on ${data.run_dates.join(", ")}. ` +
+    "When the page is served by the API, the live section below shows the calls made since the service started.";
+  const rows = key => models.map(m => ({name: m.model, values: {v: key(m)}}));
+  charts.append(
+    barChart({title: "Tasks passed", sub: `Share of the ${data.task_set.tasks} tasks, all types`, asPct: true, max: 1,
+              rows: rows(m => m.success_rate), series: [{key: "v", label: "pass rate", color: "var(--series-1)"}]}),
+    rangeChart({title: "Latency per model call", sub: "p50 (left dot) to p95 (right dot), first run with an empty cache",
+                rows: models.map(m => ({name: m.model, p50: m.latency_ms_p50, p95: m.latency_ms_p95}))}),
+    barChart({title: "Tokens per task", sub: "Prompt plus completion tokens computed by the model, mean over tasks (the rule-based stub has none)",
+              rows: models.filter(m => m.model !== STUB).map(m => ({name: m.model, values: {v: m.tokens_per_task}})),
+              series: [{key: "v", label: "tokens", color: "var(--series-1)"}]}),
+    barChart({title: "Model call errors", sub: "Share of calls that failed (timeout, HTTP or transport error)", asPct: true,
+              rows: rows(m => m.error_rate), series: [{key: "v", label: "error rate", color: "var(--series-1)"}]}),
+    logDotChart({title: "Median call latency, empty cache vs warm cache", sub: "The same tasks run twice; log scale",
+                 rows: models.map(m => ({name: m.model, values: {cold: m.latency_ms_p50, warm: m.warm ? m.warm.latency_ms_p50 : null}})),
+                 series: [{key: "cold", label: "empty cache", color: "var(--series-1)"}, {key: "warm", label: "warm cache", color: "var(--series-2)"}]})
+  );
+  const types = Object.keys(models[0].success_by_type || {});
+  const head = ["Model", "Passed", ...types, "p50 ms", "p95 ms", "Tokens / task", "Errors", "Warm hit rate", "Warm p50 ms"];
+  const body = models.map(m => [m.model, `${m.passed} / ${m.tasks}`, ...types.map(t => pct(m.success_by_type[t])),
+    fmt(m.latency_ms_p50, 1), fmt(m.latency_ms_p95, 1), m.model === STUB ? "–" : fmt(m.tokens_per_task, 1), pct(m.error_rate),
+    m.warm ? pct(m.warm.cache_hit_rate) : "–", m.warm ? fmt(m.warm.latency_ms_p50, 1) : "–"]);
+  document.getElementById("table").innerHTML = `<thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${body.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody>`;
+}
+
+function renderLive(live) {
+  const note = document.getElementById("live-note"), table = document.getElementById("live");
+  const rows = Object.entries(live.models || {});
+  if (!rows.length) { note.textContent = "The service has not called a model yet."; return; }
+  note.textContent = "Calls since the service started, per model.";
+  const head = ["Model", "Calls", "Errors", "Error rate", "Cache hits", "p50 ms", "p95 ms", "Prompt tokens", "Completion tokens"];
+  table.innerHTML = `<thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(([name, s]) => `<tr><th scope="row">${esc(name)}</th><td>${s.calls}</td><td>${s.errors}</td><td>${pct(s.error_rate)}</td>` +
+      `<td>${s.cache_hits}</td><td>${fmt(s.latency_ms_p50, 1)}</td><td>${fmt(s.latency_ms_p95, 1)}</td>` +
+      `<td>${fmt(s.prompt_tokens)}</td><td>${fmt(s.completion_tokens)}</td></tr>`).join("") + "</tbody>";
+}
+
+if (window.MONITOR_DATA) {
+  render(window.MONITOR_DATA);
+} else {
+  fetch("data.json").then(r => r.json()).then(render).catch(() => {
+    document.getElementById("charts").innerHTML = '<p class="empty">No evaluation data found (run scripts/summarise.py).</p>';
+  });
+}
+fetch("/metrics/summary").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => renderLive(d.live || {}))
+  .catch(() => { document.getElementById("live-note").textContent = "Live metrics appear when this page is served by the API (uvicorn wpa.api:app, then /monitor/)."; });
+</script>
+</body>
+</html>

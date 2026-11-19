@@ -1,0 +1,52 @@
+{
+ "files": [
+  {
+   "accessed": "2026-11-18",
+   "bytes": 3250907,
+   "file": "dev@airflow.apache.org/2024-01.mbox",
+   "month": "2024-01",
+   "sha256": "9a2b875dd24fc2b44ede2a8c6a7057335c0ef8ad63c6e7f69223e6a26774175d",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-01"
+  },
+  {
+   "accessed": "2026-11-18",
+   "bytes": 3273087,
+   "file": "dev@airflow.apache.org/2024-02.mbox",
+   "month": "2024-02",
+   "sha256": "a453719f43fd5b4283af87a1750d2047d22a68ab77a380056806d94662cd2474",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-02"
+  },
+  {
+   "accessed": "2026-11-18",
+   "bytes": 2342344,
+   "file": "dev@airflow.apache.org/2024-03.mbox",
+   "month": "2024-03",
+   "sha256": "3c3f752e9d5fa8764cc30632a7c12c61f2afc411cfdb5254423dd9c64e2d4ee2",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-03"
+  },
+  {
+   "accessed": "2026-11-18",
+   "bytes": 2797948,
+   "file": "dev@airflow.apache.org/2024-04.mbox",
+   "month": "2024-04",
+   "sha256": "e85642719f833e90f0cf08cabbb7ca57c8e711d03178e1c90933ecfb482d0a5c",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-04"
+  },
+  {
+   "accessed": "2026-11-18",
+   "bytes": 3113358,
+   "file": "dev@airflow.apache.org/2024-05.mbox",
+   "month": "2024-05",
+   "sha256": "e75762fd03249167044545a088613397d7117bf8289e50dc98189bcbf5612813",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-05"
+  },
+  {
+   "accessed": "2026-11-18",
+   "bytes": 2701456,
+   "file": "dev@airflow.apache.org/2024-06.mbox",
+   "month": "2024-06",
+   "sha256": "8f4489070203ed40c6c02ba505137216581835d9044a5b8af5f4699961015405",
+   "url": "https://lists.apache.org/api/mbox.lua?list=dev&domain=airflow.apache.org&d=2024-06"
+  }
+ ]
+}

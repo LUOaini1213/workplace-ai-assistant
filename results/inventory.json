@@ -1,0 +1,72 @@
+{
+ "corpus": {
+  "accessed": [
+   "2026-11-18"
+  ],
+  "bytes": 17479100,
+  "dim": 384,
+  "embedder": "BAAI/bge-small-en-v1.5-numpy",
+  "files": 6,
+  "months": [
+   "2024-01",
+   "2024-02",
+   "2024-03",
+   "2024-04",
+   "2024-05",
+   "2024-06"
+  ],
+  "n_chunks": 2033,
+  "n_messages": 1396,
+  "n_senders": 93,
+  "n_threads": 233
+ },
+ "provenance": {
+  "ASSUMPTION": 9,
+  "DERIVED": 8,
+  "ILLUSTRATIVE": 1,
+  "REAL": 4,
+  "SYNTHETIC": 6
+ },
+ "provenance_total": 28,
+ "settings": {
+  "bm25_b": 0.75,
+  "bm25_k1": 1.2,
+  "chunk_overlap": 40,
+  "chunk_words": 160,
+  "digest_message_words": 150,
+  "digest_total_words": 2000,
+  "history_budget_tokens": 1200,
+  "max_agent_steps": 4,
+  "max_repairs": 2,
+  "memory_inject_all_up_to": 8,
+  "memory_ttl_days": 180,
+  "num_ctx": 4096,
+  "pending_ttl_minutes": 15,
+  "qa_k": 6,
+  "qa_min_sim": 0.5,
+  "rrf_k": 60,
+  "seed": 0,
+  "session_idle_minutes": 30,
+  "temperature": 0.0
+ },
+ "task_set": {
+  "counts": {
+   "digest": 10,
+   "leak": 6,
+   "memory": 8,
+   "qa": 24,
+   "tool": 16,
+   "unanswerable": 10
+  },
+  "splits": {
+   "dev": 12,
+   "test": 32
+  },
+  "total": 74,
+  "version": "v1"
+ },
+ "tests": {
+  "collected": 129,
+  "golden": 12
+ }
+}

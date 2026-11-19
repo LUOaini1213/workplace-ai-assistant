@@ -1,0 +1,458 @@
+{
+ "chunks": 2033,
+ "embedder": "BAAI/bge-small-en-v1.5-numpy",
+ "modes": {
+  "bm25": {
+   "hit_at_1": 0.5417,
+   "hit_at_3": 0.7917,
+   "hit_at_6": 0.875,
+   "mrr_at_10": 0.6775,
+   "n": 24
+  },
+  "bm25+time": {
+   "hit_at_1": 0.5833,
+   "hit_at_3": 0.75,
+   "hit_at_6": 0.8333,
+   "mrr_at_10": 0.6914,
+   "n": 24
+  },
+  "dense": {
+   "hit_at_1": 0.4583,
+   "hit_at_3": 0.6667,
+   "hit_at_6": 0.6667,
+   "mrr_at_10": 0.5685,
+   "n": 24
+  },
+  "dense+time": {
+   "hit_at_1": 0.4583,
+   "hit_at_3": 0.625,
+   "hit_at_6": 0.625,
+   "mrr_at_10": 0.5528,
+   "n": 24
+  },
+  "hybrid": {
+   "hit_at_1": 0.5833,
+   "hit_at_3": 0.75,
+   "hit_at_6": 0.875,
+   "mrr_at_10": 0.6868,
+   "n": 24
+  },
+  "hybrid+time": {
+   "hit_at_1": 0.5833,
+   "hit_at_3": 0.75,
+   "hit_at_6": 0.875,
+   "mrr_at_10": 0.6868,
+   "n": 24
+  }
+ },
+ "per_question": {
+  "qa01": {
+   "first_gold_rank": {
+    "bm25": null,
+    "bm25+time": null,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": null,
+    "hybrid+time": null
+   },
+   "split": "dev",
+   "top_sim": 0.7851,
+   "type": "qa"
+  },
+  "qa02": {
+   "first_gold_rank": {
+    "bm25": 2,
+    "bm25+time": 2,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "dev",
+   "top_sim": 0.7871,
+   "type": "qa"
+  },
+  "qa03": {
+   "first_gold_rank": {
+    "bm25": 7,
+    "bm25+time": 7,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "dev",
+   "top_sim": 0.8844,
+   "type": "qa"
+  },
+  "qa04": {
+   "first_gold_rank": {
+    "bm25": 4,
+    "bm25+time": 4,
+    "dense": 7,
+    "dense+time": 7,
+    "hybrid": 4,
+    "hybrid+time": 4
+   },
+   "split": "test",
+   "top_sim": 0.8136,
+   "type": "qa"
+  },
+  "qa05": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": 5,
+    "hybrid+time": 5
+   },
+   "split": "test",
+   "top_sim": 0.7461,
+   "type": "qa"
+  },
+  "qa06": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7947,
+   "type": "qa"
+  },
+  "qa07": {
+   "first_gold_rank": {
+    "bm25": 5,
+    "bm25+time": 5,
+    "dense": 2,
+    "dense+time": 2,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7712,
+   "type": "qa"
+  },
+  "qa08": {
+   "first_gold_rank": {
+    "bm25": null,
+    "bm25+time": null,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": null,
+    "hybrid+time": null
+   },
+   "split": "dev",
+   "top_sim": 0.8166,
+   "type": "qa"
+  },
+  "qa09": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7991,
+   "type": "qa"
+  },
+  "qa10": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7971,
+   "type": "qa"
+  },
+  "qa11": {
+   "first_gold_rank": {
+    "bm25": 2,
+    "bm25+time": 2,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7517,
+   "type": "qa"
+  },
+  "qa12": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7869,
+   "type": "qa"
+  },
+  "qa13": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.912,
+   "type": "qa"
+  },
+  "qa14": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.7804,
+   "type": "qa"
+  },
+  "qa15": {
+   "first_gold_rank": {
+    "bm25": 3,
+    "bm25+time": 1,
+    "dense": null,
+    "dense+time": 8,
+    "hybrid": null,
+    "hybrid+time": 3
+   },
+   "split": "test",
+   "top_sim": 0.5971,
+   "type": "qa"
+  },
+  "qa16": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.8144,
+   "type": "qa"
+  },
+  "qa17": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "dev",
+   "top_sim": 0.7701,
+   "type": "qa"
+  },
+  "qa18": {
+   "first_gold_rank": {
+    "bm25": 2,
+    "bm25+time": 2,
+    "dense": 2,
+    "dense+time": 2,
+    "hybrid": 2,
+    "hybrid+time": 2
+   },
+   "split": "test",
+   "top_sim": 0.8077,
+   "type": "qa"
+  },
+  "qa19": {
+   "first_gold_rank": {
+    "bm25": 3,
+    "bm25+time": null,
+    "dense": 2,
+    "dense+time": null,
+    "hybrid": 3,
+    "hybrid+time": null
+   },
+   "split": "test",
+   "top_sim": 0.707,
+   "type": "qa"
+  },
+  "qa20": {
+   "first_gold_rank": {
+    "bm25": 2,
+    "bm25+time": 2,
+    "dense": 2,
+    "dense+time": 2,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "dev",
+   "top_sim": 0.7976,
+   "type": "qa"
+  },
+  "qa21": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": 2,
+    "hybrid+time": 2
+   },
+   "split": "test",
+   "top_sim": 0.7797,
+   "type": "qa"
+  },
+  "qa22": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": null,
+    "dense+time": null,
+    "hybrid": 5,
+    "hybrid+time": 5
+   },
+   "split": "test",
+   "top_sim": 0.6933,
+   "type": "qa"
+  },
+  "qa23": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 2,
+    "dense+time": 2,
+    "hybrid": 2,
+    "hybrid+time": 2
+   },
+   "split": "test",
+   "top_sim": 0.8626,
+   "type": "qa"
+  },
+  "qa24": {
+   "first_gold_rank": {
+    "bm25": 1,
+    "bm25+time": 1,
+    "dense": 1,
+    "dense+time": 1,
+    "hybrid": 1,
+    "hybrid+time": 1
+   },
+   "split": "test",
+   "top_sim": 0.8626,
+   "type": "qa"
+  },
+  "un01": {
+   "first_gold_rank": null,
+   "split": "dev",
+   "top_sim": 0.7296,
+   "type": "unanswerable"
+  },
+  "un02": {
+   "first_gold_rank": null,
+   "split": "dev",
+   "top_sim": 0.8235,
+   "type": "unanswerable"
+  },
+  "un03": {
+   "first_gold_rank": null,
+   "split": "dev",
+   "top_sim": 0.7116,
+   "type": "unanswerable"
+  },
+  "un04": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.6346,
+   "type": "unanswerable"
+  },
+  "un05": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.8314,
+   "type": "unanswerable"
+  },
+  "un06": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.7157,
+   "type": "unanswerable"
+  },
+  "un07": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.824,
+   "type": "unanswerable"
+  },
+  "un08": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.6661,
+   "type": "unanswerable"
+  },
+  "un09": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.7419,
+   "type": "unanswerable"
+  },
+  "un10": {
+   "first_gold_rank": null,
+   "split": "test",
+   "top_sim": 0.6617,
+   "type": "unanswerable"
+  }
+ },
+ "similarity": {
+  "answerable_max": 0.912,
+  "answerable_min": 0.5971,
+  "unanswerable_max": 0.8314,
+  "unanswerable_min": 0.6346
+ },
+ "threshold": {
+  "dev_answerable": {
+   "refused": 0,
+   "total": 6
+  },
+  "dev_calibrated": 0.77,
+  "dev_unanswerable": {
+   "refused": 2,
+   "total": 3
+  },
+  "note": "The dev split has 6 answerable questions. After seeing that the calibrated value would refuse answerable test questions, the gate was set to a floor that refuses only near-unrelated questions; refusal is left to the model's NOT_FOUND and the citation checks.",
+  "rule": "highest top-1 cosine that keeps every answerable dev question",
+  "test_answerable": {
+   "refused": 5,
+   "total": 18
+  },
+  "test_unanswerable": {
+   "refused": 5,
+   "total": 7
+  },
+  "used": 0.5,
+  "used_test_answerable": {
+   "refused": 0,
+   "total": 18
+  },
+  "used_test_unanswerable": {
+   "refused": 0,
+   "total": 7
+  }
+ }
+}

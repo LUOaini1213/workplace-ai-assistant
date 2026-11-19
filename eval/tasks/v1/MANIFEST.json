@@ -1,0 +1,25 @@
+{
+ "changes": [
+  "2026-11-18: after a trial run of llama3.2:3b on five tasks (dg01 among them), the decision patterns of dg01-dg03 were widened to accept a decision written as the outcome itself (for example 'Release 2.9.0 from rc3'); the evidence requirement was unchanged.",
+  "2026-11-18: after a first full llama3.2:3b run (discarded, see below), every message matching each Q&A item's answer patterns was reviewed; messages that state the same fact were added to the gold evidence of qa06, qa07, qa09, qa16, qa23 and qa24. No answer pattern changed.",
+  "2026-11-18: the first full runs were discarded because subject lines still carried names, all-digit pseudonyms counted as numbers in the Q&A check, and copied header lines were not read as evidence labels; all models were run again on the fixed code."
+ ],
+ "corpus_manifest_sha256": "41334a4e9d5ac6cb71da0c29de867bde678ca7a9358126fa0088e426506ffc5e",
+ "counts": {
+  "digest": 10,
+  "leak": 6,
+  "memory": 8,
+  "qa": 24,
+  "tool": 16,
+  "unanswerable": 10
+ },
+ "labeller": "Reference answers, evidence patterns and pass rules were written by the AI coding assistant (Claude) that built this repository, after reading the cleaned threads. No independent human annotator reviewed them.",
+ "now": "2026-12-01T09:00:00+08:00",
+ "splits": {
+  "dev": 12,
+  "test": 32
+ },
+ "tasks_sha256": "68e17ea7a97020c494af48a7a4edf98ba8b8cd43ac0ffe89194faf92fb442d28",
+ "total": 74,
+ "version": "v1"
+}

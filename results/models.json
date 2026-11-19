@@ -1,0 +1,49 @@
+{
+ "gemma3:4b": {
+  "capabilities": [
+   "completion",
+   "vision"
+  ],
+  "digest": "c30276f7dffec93a536d283e15088990454b8d21cf180a3d6eea4959e4147291",
+  "family": "gemma3",
+  "gpu_share": 0.4601,
+  "licence_first_line": "Gemma Terms of Use",
+  "loaded_bytes": 3472422337,
+  "loaded_vram_bytes": 1597788651,
+  "parameter_size": "4.3B",
+  "quantization": "Q4_K_M",
+  "size_bytes": 3349593375
+ },
+ "llama3.2:3b": {
+  "capabilities": [
+   "completion",
+   "tools"
+  ],
+  "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+  "family": "llama",
+  "gpu_share": 0.8023,
+  "licence_first_line": "LLAMA 3.2 COMMUNITY LICENSE AGREEMENT",
+  "loaded_bytes": 2910469486,
+  "loaded_vram_bytes": 2335094865,
+  "parameter_size": "3.2B",
+  "quantization": "Q4_K_M",
+  "size_bytes": 2019393189
+ },
+ "qwen3.5:4b": {
+  "capabilities": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "digest": "96f38c742e0a10e194b237d2ffb8b55925ebfeed9d27df72688f565e773569e7",
+  "family": "qwen35",
+  "gpu_share": 0.4825,
+  "licence_first_line": "Apache License",
+  "loaded_bytes": 3727561846,
+  "loaded_vram_bytes": 1798454638,
+  "parameter_size": "4.7B",
+  "quantization": "Q4_K_M",
+  "size_bytes": 3397841620
+ }
+}

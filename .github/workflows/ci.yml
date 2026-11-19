@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Offline test suite (stub and scripted models, no network, no model server)
+        run: python -m pytest
+      - name: README matches the generator
+        run: python scripts/build_readme.py --check
+
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - name: Every planted bug must fail a test
+        run: python scripts/mutation_test.py
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t workplace-ai-assistant .
+      - name: Start it (demo corpus, rule-based stub) and call the API
+        run: |
+          docker run -d --name wpa -p 8000:8000 workplace-ai-assistant
+          for i in $(seq 1 30); do curl -fsS http://localhost:8000/health && break; sleep 2; done
+          curl -fsS -X POST http://localhost:8000/v1/ask -H 'X-User-Id: alice' -H 'Content-Type: application/json' \
+            -d '{"question": "When does the on-call rotation change?"}'
+          test "$(docker inspect wpa --format '{{.Config.User}}')" = app

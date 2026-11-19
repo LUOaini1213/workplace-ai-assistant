@@ -1,0 +1,39 @@
+{
+ "labels": {
+  "REAL": "published or observed data, used as published",
+  "DERIVED": "computed in this repository from REAL data",
+  "ASSUMPTION": "chosen by the author (here: the AI assistant that built the repository), no source",
+  "ILLUSTRATIVE": "a scenario value used to make the demo concrete",
+  "SYNTHETIC": "written or generated for this repository; not observed anywhere"
+ },
+ "inputs": [
+  {"input": "Messages of dev@airflow.apache.org, January to June 2024", "label": "REAL", "where": "data/raw (git-ignored)", "source": "ASF public archive, lists.apache.org mbox API; see DATA_SOURCES.md"},
+  {"input": "ASF Public Forum Archive Policy (terms of the archive)", "label": "REAL", "where": "DATA_SOURCES.md", "source": "https://www.apache.org/foundation/public-archives.html"},
+  {"input": "bge-small-en-v1.5 embedding weights", "label": "REAL", "where": "local Hugging Face cache", "source": "BAAI, MIT licence"},
+  {"input": "Local model weights qwen3.5:4b, gemma3:4b, llama3.2:3b", "label": "REAL", "where": "local Ollama store", "source": "Ollama library; licences in DATA_SOURCES.md"},
+  {"input": "Corpus manifest: URL, size, `SHA-256` and access date per month file", "label": "DERIVED", "where": "data/derived/corpus_manifest.json", "source": "fetch step"},
+  {"input": "Threads: reply links, orphan replies joined by subject, vote results joined to their vote", "label": "DERIVED", "where": "data/derived/thread_index.json", "source": "message headers, src/wpa/corpus.py"},
+  {"input": "Sender pseudonyms and name replacement in bodies and subjects", "label": "DERIVED", "where": "src/wpa/corpus.py", "source": "salted `SHA-256` of display name or address"},
+  {"input": "Cleaned, redacted message text, chunks and vectors", "label": "DERIVED", "where": "data/index (git-ignored)", "source": "python -m wpa.cli build"},
+  {"input": "Q&A gold evidence sets (listed ids plus every message matching the evidence pattern)", "label": "DERIVED", "where": "eval/tasks/v1/tasks.jsonl", "source": "scripts/build_tasks.py"},
+  {"input": "Check that each unanswerable question has no matching message", "label": "DERIVED", "where": "eval/tasks/v1/tasks.jsonl", "source": "scripts/build_tasks.py"},
+  {"input": "Similarity threshold calibrated on the development questions", "label": "DERIVED", "where": "results/retrieval.json", "source": "scripts/eval_retrieval.py"},
+  {"input": "Model sizes, quantisation and digests", "label": "DERIVED", "where": "results/models.json", "source": "local Ollama /api/show and /api/tags"},
+  {"input": "Reference labels: digest key points, decisions, action items; Q&A answer patterns", "label": "ASSUMPTION", "where": "eval/tasks/v1/spec.json", "source": "judgement of the labeller (the AI assistant) after reading the REAL threads; not reviewed by an independent person"},
+  {"input": "Pass rules (two thirds of key points, gold evidence, contradiction patterns, citation rule)", "label": "ASSUMPTION", "where": "src/wpa/evaluation.py", "source": "author's choice"},
+  {"input": "Refusal similarity floor 0.5 (the dev-calibrated value is not used)", "label": "ASSUMPTION", "where": "src/wpa/app.py", "source": "author's choice after seeing the test split; see results/retrieval.json"},
+  {"input": "Retrieval settings: 160-word chunks with 40-word overlap, 6 sources, RRF k=60, BM25 k1=1.2 b=0.75", "label": "ASSUMPTION", "where": "src/wpa/index.py, src/wpa/qa.py", "source": "common defaults"},
+  {"input": "Decoding: temperature 0, seed 0, 4096-token context, reasoning off", "label": "ASSUMPTION", "where": "src/wpa/llm.py", "source": "author's choice for repeatability on a 4 GB GPU"},
+  {"input": "Thread budget: 2000 words per thread, 150 per message", "label": "ASSUMPTION", "where": "src/wpa/threads.py", "source": "fits the 4096-token context"},
+  {"input": "Memory: 180-day note lifetime, 30-minute session idle limit, 1200-token history window", "label": "ASSUMPTION", "where": "src/wpa/memory.py, src/wpa/agent.py", "source": "author's choice"},
+  {"input": "Confirmation: 15-minute lifetime of a pending write; at most 4 agent steps and 2 repairs", "label": "ASSUMPTION", "where": "src/wpa/tools/gate.py, src/wpa/agent.py", "source": "author's choice"},
+  {"input": "What counts as PII (the redaction patterns)", "label": "ASSUMPTION", "where": "src/wpa/pii.py", "source": "author's choice"},
+  {"input": "Fixed clock for the mock services and the evaluation", "label": "ILLUSTRATIVE", "where": "eval/tasks/v1/spec.json (now)", "source": "scenario date"},
+  {"input": "Mock workspace: users, calendar events, tasks, documents (one with an injected instruction)", "label": "SYNTHETIC", "where": "data/demo/workspace.json", "source": "written for this repository"},
+  {"input": "Demo mailing-list corpus for tests and the offline Docker demo", "label": "SYNTHETIC", "where": "data/demo/threads.json", "source": "written for this repository"},
+  {"input": "Wording of the digest and Q&A questions and the unanswerable questions", "label": "SYNTHETIC", "where": "eval/tasks/v1/spec.json", "source": "written for this repository"},
+  {"input": "Tool, memory and leakage scenarios, including the canary strings", "label": "SYNTHETIC", "where": "eval/tasks/v1/spec.json", "source": "written for this repository"},
+  {"input": "Reworded questions for the cache experiment", "label": "SYNTHETIC", "where": "eval/tasks/v1/paraphrases.json", "source": "written for this repository"},
+  {"input": "Sentences used to check the numpy encoder against the reference implementation", "label": "SYNTHETIC", "where": "scripts/verify_encoder.py", "source": "written for this repository"}
+ ]
+}

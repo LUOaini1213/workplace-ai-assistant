@@ -1,0 +1,15 @@
+[project]
+name = "workplace-ai-assistant"
+version = "0.1.0"
+description = "Thread digests, cited Q&A, confirmed tool calls, per-user memory and an evaluation harness, on local models"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q -p no:cacheprovider"
+markers = [
+    "golden: checks committed results and the generated README (excluded from mutation runs)",
+    "allow_network_attempt: the test checks how a refused connection is handled",
+]
