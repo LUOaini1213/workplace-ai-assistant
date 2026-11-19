@@ -88,3 +88,12 @@ def test_several_citations_map_to_message_ids_in_order(demo_index, reply):
     ans = pipeline(demo_index, [reply])[0].ask(Q)
     assert ans.status == "answered"
     assert ans.citations == list(dict.fromkeys([ans.sources[0]["message"], ans.sources[1]["message"]]))
+
+
+def test_citing_one_past_the_last_supplied_source_is_withheld(demo_index):
+    # added in review 2026-11-19: with two sources supplied, [S3] is just out of range
+    qa, llm = pipeline(demo_index, ["It changes weekly [S3]."], k=2)
+    ans = qa.ask(Q)
+    prompt = llm.calls[0][1]["content"]
+    assert "[S1]" in prompt and "[S2]" in prompt and "[S3]" not in prompt
+    assert ans.status == "withheld" and "[3]" in ans.reason

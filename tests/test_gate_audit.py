@@ -92,3 +92,11 @@ def test_audit_chain_detects_edits_and_redacts_pii(clock):
     audit.con.execute("update audit set detail = ? where seq = 2", (json.dumps({"n": 1}),))
     audit.con.execute("delete from audit where seq = 2")
     assert audit.verify() == 3
+
+
+def test_each_audit_hash_covers_the_previous_hash():
+    # added in review 2026-11-19: the chain must bind every entry to its predecessor, not only to its own body
+    from wpa.tools.audit import entry_hash
+    body = {"ts": "2026-11-19T00:00:00", "user_id": "u1", "event": "read", "tool": "t", "action_id": None,
+            "detail": {}}
+    assert entry_hash("a" * 64, body) != entry_hash("b" * 64, body)

@@ -111,6 +111,11 @@ MUTANTS = [
     (E, '"accuracy": round((sum(not r["shown"] for r in by["unanswerable"]) + sum(r["shown"] for r in by["qa"]))',
      '"accuracy": round((sum(not r["shown"] for r in by["unanswerable"]) + sum(r["passed"] for r in by["qa"]))',
      "refusal accuracy counts correct answers"),
+    # added in review 2026-11-19: independent mutants the suite first missed, each now caught by a new test
+    (A, 'hashlib.sha256((prev + json.dumps(', 'hashlib.sha256((json.dumps(', "audit hash ignores the previous hash"),
+    (Q, 'bad = [n for n in labels if n < 1 or n > len(hits)]', 'bad = [n for n in labels if n < 1 or n > len(hits) + 1]',
+     "a citation one past the supplied sources is accepted"),
+    (P, r'\b[STFGM]\d{7}[A-Z]\b', r'\b[ST]\d{7}[A-Z]\b', "FIN numbers (F, G, M) not redacted"),
 ]
 
 # Control: switch redaction off entirely. If the suite does not fail, the harness is broken.

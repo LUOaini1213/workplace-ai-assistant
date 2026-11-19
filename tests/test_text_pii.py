@@ -48,3 +48,8 @@ def test_urls_are_kept_except_secret_query_values():
 def test_numbers_that_are_not_contact_details_survive():
     text = "Airflow 2.8.3rc1 on 2024-03-04 at 10:00, PR 38123, total 1234567.89"
     assert redact_text(text) == text
+
+
+def test_fin_numbers_are_redacted_like_nric_numbers():
+    # added in review 2026-11-19: foreigners' FIN numbers start with F, G or M
+    assert redact_text("FIN F1234567N, G7654321Q and M1234567X") == "FIN [ID], [ID] and [ID]"

@@ -459,7 +459,9 @@ def render() -> str:
       "bugs in redaction, threading, retrieval, the answer checks, tool rules, the confirmation gate, the audit "
       "chain, memory isolation and expiry, the agent graph, the cache key, percentiles and the scoring rules, "
       "each run against the suite without the golden checks. A control bug (redaction off) must fail first. "
-      f"First run: {frac(mut['first_run_killed'], mut['first_run_total'])} killed. Now: "
+      f"First run: {frac(mut['first_run_killed'], mut['first_run_total'])} killed. An independent review then "
+      "planted its own bugs; the ones the suite missed (the audit hash not covering the previous entry, a citation "
+      "one past the supplied sources, FIN numbers) were added together with tests that catch them. Now: "
       f"{frac(mut['killed'], mut['total'])} killed (`results/mutation.json`).")
     w("")
 

@@ -8,7 +8,7 @@
   "percentile rank rounds"
  ],
  "first_run_total": 46,
- "killed": 46,
+ "killed": 49,
  "mutants": [
   {
    "bug": "emails not redacted",
@@ -331,12 +331,33 @@
    "file": "src/wpa/evaluation.py",
    "id": 46,
    "outcome": "killed"
+  },
+  {
+   "bug": "audit hash ignores the previous hash",
+   "evidence": "FAILED tests/test_gate_audit.py::test_each_audit_hash_covers_the_previous_hash",
+   "file": "src/wpa/tools/audit.py",
+   "id": 47,
+   "outcome": "killed"
+  },
+  {
+   "bug": "a citation one past the supplied sources is accepted",
+   "evidence": "FAILED tests/test_qa.py::test_citing_one_past_the_last_supplied_source_is_withheld",
+   "file": "src/wpa/qa.py",
+   "id": 48,
+   "outcome": "killed"
+  },
+  {
+   "bug": "FIN numbers (F, G, M) not redacted",
+   "evidence": "FAILED tests/test_text_pii.py::test_fin_numbers_are_redacted_like_nric_numbers",
+   "file": "src/wpa/pii.py",
+   "id": 49,
+   "outcome": "killed"
   }
  ],
  "score": 1.0,
- "seconds": 210.4,
+ "seconds": 205.7,
  "suite": "pytest -m 'not golden' -x",
  "survived": 0,
  "survivors": [],
- "total": 46
+ "total": 49
 }
