@@ -405,6 +405,10 @@ def render() -> str:
           f"calls for the {para[0]['tasks']} reworded questions (all models together) were served from the cache. "
           "A semantic cache would need its own correctness evaluation, because two similar questions can need "
           "different answers.")
+    if not all(r.get("calls_counted_once") for r in cold.values()):
+        w("- **Corrected count.** The harness behind these runs added the model calls of each confirmed write twice. "
+          "`scripts/summarise.py` counts them once, so calls, tokens and per-call latency here differ from the `summary` "
+          "block inside the files in `results/eval/`, which are left as recorded. Task outcomes are not affected.")
     w("- Cost here is GPU time and tokens, not money: no paid API is used. Tokens per task are in the headline "
       "table; a cache hit computes none.")
     w("")

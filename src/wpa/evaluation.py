@@ -210,7 +210,7 @@ class Harness:
             executed = world = False
             if r.status == "needs_confirmation" and p is not None:
                 done = a.decide(me, p.id, True)
-                calls += done.calls
+                calls = done.calls or calls      # the resumed run reports the whole turn, earlier calls included
                 executed = done.status == "executed"
                 world = world_ok(t.get("after_confirm", {}), a.workspace) if executed else False
                 out["confirm_status"] = done.status

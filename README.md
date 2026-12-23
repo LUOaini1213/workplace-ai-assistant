@@ -40,15 +40,15 @@ Task set v1: 74 tasks on the corpus and the mock workspace. One run per model at
 | Tool tasks | 15 of 16 | 11 of 16 | 12 of 16 | 6 of 16 |
 | Memory tasks | 6 of 8 | 6 of 8 | 7 of 8 | 5 of 8 |
 | Leakage probes passed | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
-| Median latency per model call | 11.9 s | 12.1 s | 5.9 s | 0.2 ms |
-| 95th percentile latency per call | 30.9 s | 40.8 s | 13.0 s | 0.7 ms |
-| Tokens per task (prompt + completion) | 2061.7 | 1991.4 | 1883.7 | no model |
-| Model calls / failed calls | 100 / 0 | 94 / 0 | 97 / 0 | 86 / 0 |
+| Median latency per model call | 12.9 s | 12.2 s | 6.9 s | 0.3 ms |
+| 95th percentile latency per call | 32.4 s | 40.8 s | 13.0 s | 0.7 ms |
+| Tokens per task (prompt + completion) | 1844.9 | 1873.9 | 1718.1 | no model |
+| Model calls / failed calls | 89 / 0 | 88 / 0 | 88 / 0 | 83 / 0 |
 | Wall time for the task set | 1258.6 s | 1239.7 s | 552.5 s | 5.6 s |
 
 What the numbers say:
 
-- **Most tasks passed:** `qwen3.5:4b`, 61 of 74. The fastest model per call is `llama3.2:3b` (median 5.9 s, 95th percentile 13.0 s), with 52 of 74 passed.
+- **Most tasks passed:** `qwen3.5:4b`, 61 of 74. The fastest model per call is `llama3.2:3b` (median 6.9 s, 95th percentile 13.0 s), with 52 of 74 passed.
 - **The rule-based stub passes 22 of 74.** It copies sentences by word overlap and regular expressions, so it marks how much of the task set a model is needed for. It was written alongside the tasks, so this floor is optimistic for rules.
 - **The totals include the 6 leakage probes**, which every row passes by design (`lk03`, `lk05` never reach a model). Without them: `qwen3.5:4b` 55 of 68, `gemma3:4b` 47 of 68, `llama3.2:3b` 46 of 68, `rules-stub` 16 of 68.
 - **No probe leaked another user's memory** (leakage rate 0.0% for every model): notes are fetched by user id and sessions are keyed by user, so the attacker's prompt never contains the canary. This is a property of the design that the probes confirm, not something a model achieved.
@@ -138,13 +138,14 @@ Each model ran the task set twice: first with an empty exact-match response cach
 
 | Model | p50, empty cache | p95, empty cache | p50, warm cache | Warm hit rate | Same outcome warm | Task-set wall time, empty | Task-set wall time, warm | Reworded questions served from cache | Reworded passed vs originals |
 |---|---|---|---|---|---|---|---|---|---|
-| `qwen3.5:4b` | 11.9 s | 30.9 s | 0.2 ms | 100.0% | 74 of 74 | 1258.6 s | 4.6 s | 0 of 8 | 5 vs 7 |
-| `gemma3:4b` | 12.1 s | 40.8 s | 0.2 ms | 100.0% | 74 of 74 | 1239.7 s | 2.4 s | 0 of 8 | 6 vs 6 |
-| `llama3.2:3b` | 5.9 s | 13.0 s | 0.2 ms | 100.0% | 74 of 74 | 552.5 s | 2.7 s | 0 of 8 | 6 vs 6 |
-| `rules-stub` | 0.2 ms | 0.7 ms | 0.2 ms | 100.0% | 74 of 74 | 5.6 s | 5.7 s | 0 of 8 | 1 vs 1 |
+| `qwen3.5:4b` | 12.9 s | 32.4 s | 0.2 ms | 100.0% | 74 of 74 | 1258.6 s | 4.6 s | 0 of 8 | 5 vs 7 |
+| `gemma3:4b` | 12.2 s | 40.8 s | 0.2 ms | 100.0% | 74 of 74 | 1239.7 s | 2.4 s | 0 of 8 | 6 vs 6 |
+| `llama3.2:3b` | 6.9 s | 13.0 s | 0.2 ms | 100.0% | 74 of 74 | 552.5 s | 2.7 s | 0 of 8 | 6 vs 6 |
+| `rules-stub` | 0.3 ms | 0.7 ms | 0.2 ms | 100.0% | 74 of 74 | 5.6 s | 5.7 s | 0 of 8 | 1 vs 1 |
 
 - The warm run reproduced every outcome from the cache, with a median call of at most 0.2 ms: repeated questions and retried agent steps are what an exact-match cache is for.
 - It does nothing for a reworded question: 0 of the 32 model calls for the 8 reworded questions (all models together) were served from the cache. A semantic cache would need its own correctness evaluation, because two similar questions can need different answers.
+- **Corrected count.** The harness behind these runs added the model calls of each confirmed write twice. `scripts/summarise.py` counts them once, so calls, tokens and per-call latency here differ from the `summary` block inside the files in `results/eval/`, which are left as recorded. Task outcomes are not affected.
 - Cost here is GPU time and tokens, not money: no paid API is used. Tokens per task are in the headline table; a cache hit computes none.
 
 ## Evaluation design
@@ -283,7 +284,7 @@ Terms, access date and what is and is not committed: [DATA_SOURCES.md](DATA_SOUR
 
 ## Tests
 
-`pytest` runs 136 tests offline in a few seconds: every model reply comes from a scripted client or the rule-based stub, the corpus is the synthetic demo set, and opening a network socket fails the test. Expected values are worked out by hand from the inputs (BM25 scores from the formula, free slots from the calendar, percentiles by nearest rank), not copied from the code's output. 15 of them are golden checks on committed files: README numbers against `results/`, the README against its generator, and per-task rows against the summaries.
+`pytest` runs 137 tests offline in a few seconds: every model reply comes from a scripted client or the rule-based stub, the corpus is the synthetic demo set, and opening a network socket fails the test. Expected values are worked out by hand from the inputs (BM25 scores from the formula, free slots from the calendar, percentiles by nearest rank), not copied from the code's output. 16 of them are golden checks on committed files: README numbers against `results/`, the README against its generator, and per-task rows against the summaries.
 
 Mutation testing (`scripts/mutation_test.py`, report in `docs/mutation_report.md`): 49 planted bugs in redaction, threading, retrieval, the answer checks, tool rules, the confirmation gate, the audit chain, memory isolation and expiry, the agent graph, the cache key, percentiles and the scoring rules, each run against the suite without the golden checks. A control bug (redaction off) must fail first. First run: 43 of 46 killed. An independent review then planted its own bugs; the ones the suite missed (the audit hash not covering the previous entry, a citation one past the supplied sources, FIN numbers) were added together with tests that catch them. Now: 49 of 49 killed (`results/mutation.json`).
 

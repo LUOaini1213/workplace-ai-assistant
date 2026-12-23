@@ -106,7 +106,27 @@ def test_summaries_recompute_from_the_per_task_rows():
         assert run["task_set"]["tasks"] == len(run["tasks"])
         if run["phase"] == "cold":
             row = next(m for m in summary["models"] if m["model"] == run["model"])
-            assert (row["passed"], row["latency_ms_p50"]) == (run["summary"]["passed"], run["summary"]["latency_ms_p50"])
+            assert row["passed"] == run["summary"]["passed"]
+
+
+def test_each_model_call_is_counted_once():
+    """A task cannot spend longer in model calls than it took; rows that count a confirmed write twice break this."""
+    mod = script("summarise")
+    summary = {m["model"]: m for m in json.loads((RES / "summary.json").read_text(encoding="utf-8"))["models"]}
+    for path in sorted((RES / "eval").glob("*.json")):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        rows = mod.once(run)
+        for r in rows:
+            assert r["latency_ms"] <= r["wall_ms"] + 0.1, (path.name, r["id"])
+            assert r["llm_calls"] == len(r["call_latencies_ms"])
+        if run["phase"] == "cold":
+            assert summary[run["model"]]["llm_calls"] == sum(r["llm_calls"] for r in rows)
+            assert run.get("calls_counted_once") or run["model"] == "rules-stub" or any(r["latency_ms"] > r["wall_ms"] for r in run["tasks"])
+    row = {"id": "t", "confirm_status": "executed", "llm_calls": 2, "cached_calls": 0, "errors": 0, "latency_ms": 10.0,
+           "call_latencies_ms": [5.0, 5.0], "prompt_tokens": 60, "completion_tokens": 8}
+    fixed = mod.once({"model": "m", "tasks": [row]})[0]
+    assert (fixed["llm_calls"], fixed["latency_ms"], fixed["prompt_tokens"], fixed["completion_tokens"]) == (1, 5.0, 30, 4)
+    assert mod.once({"model": "m", "tasks": [row], "calls_counted_once": True}) == [row]
 
 
 def test_summary_and_monitor_files_are_what_the_run_files_give():

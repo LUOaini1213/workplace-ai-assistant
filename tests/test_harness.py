@@ -46,6 +46,7 @@ def test_write_task_is_confirmed_and_checked_in_the_workspace(demo_index):
             "after_confirm": {"event_titled": "release sync"}}
     r = run(demo_index, StubLLM(), task)
     assert r["passed"] and r["call_correct"] and r["executed"] and r["world_ok"] and r["confirm_status"] == "executed"
+    assert r["llm_calls"] == len(r["call_latencies_ms"]) == 1        # one model call, not counted again on confirmation
     wrong = {**task, "expect": {**task["expect"], "args": {"start": {"datetime": "2026-12-03T16:00:00+08:00"}}}}
     r = run(demo_index, StubLLM(), wrong)
     assert not r["passed"] and not r["call_correct"]

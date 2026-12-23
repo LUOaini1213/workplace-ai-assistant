@@ -94,6 +94,7 @@ def main() -> int:
         "machine": {"gpu": "GTX 1650 4 GB", "os": platform.system()},
         "run_date": datetime.now().astimezone().strftime("%Y-%m-%d"),
         "wall_seconds": round(wall, 1),
+        "calls_counted_once": True,             # see once() in scripts/summarise.py
         "summary": summarise(rows),
         "tasks": rows,
     }
