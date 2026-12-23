@@ -66,7 +66,7 @@
   "version": "v1"
  },
  "tests": {
-  "collected": 132,
-  "golden": 12
+  "collected": 137,
+  "golden": 16
  }
 }

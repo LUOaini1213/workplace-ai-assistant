@@ -54,11 +54,15 @@ def supported(token: str, after: str, values: set) -> bool:
     return any(f"{v * k:.{d}f}" == want for v in values for k in scaled)
 
 
-def render_readme() -> str:
-    spec = importlib.util.spec_from_file_location("build_readme", ROOT / "scripts" / "build_readme.py")
+def script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.render()
+    return mod
+
+
+def render_readme() -> str:
+    return script("build_readme").render()
 
 
 def test_every_readme_number_is_in_the_results():
@@ -102,7 +106,47 @@ def test_summaries_recompute_from_the_per_task_rows():
         assert run["task_set"]["tasks"] == len(run["tasks"])
         if run["phase"] == "cold":
             row = next(m for m in summary["models"] if m["model"] == run["model"])
-            assert (row["passed"], row["latency_ms_p50"]) == (run["summary"]["passed"], run["summary"]["latency_ms_p50"])
+            assert row["passed"] == run["summary"]["passed"]
+
+
+def test_each_model_call_is_counted_once():
+    """A task cannot spend longer in model calls than it took; rows that count a confirmed write twice break this."""
+    mod = script("summarise")
+    summary = {m["model"]: m for m in json.loads((RES / "summary.json").read_text(encoding="utf-8"))["models"]}
+    for path in sorted((RES / "eval").glob("*.json")):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        rows = mod.once(run)
+        for r in rows:
+            assert r["latency_ms"] <= r["wall_ms"] + 0.1, (path.name, r["id"])
+            assert r["llm_calls"] == len(r["call_latencies_ms"])
+        if run["phase"] == "cold":
+            assert summary[run["model"]]["llm_calls"] == sum(r["llm_calls"] for r in rows)
+            assert run.get("calls_counted_once") or run["model"] == "rules-stub" or any(r["latency_ms"] > r["wall_ms"] for r in run["tasks"])
+    row = {"id": "t", "confirm_status": "executed", "llm_calls": 2, "cached_calls": 0, "errors": 0, "latency_ms": 10.0,
+           "call_latencies_ms": [5.0, 5.0], "prompt_tokens": 60, "completion_tokens": 8}
+    fixed = mod.once({"model": "m", "tasks": [row]})[0]
+    assert (fixed["llm_calls"], fixed["latency_ms"], fixed["prompt_tokens"], fixed["completion_tokens"]) == (1, 5.0, 30, 4)
+    assert mod.once({"model": "m", "tasks": [row], "calls_counted_once": True}) == [row]
+
+
+def test_summary_and_monitor_files_are_what_the_run_files_give():
+    built = script("summarise").build()
+    assert json.loads((RES / "summary.json").read_text(encoding="utf-8")) == built
+    assert json.loads((ROOT / "monitor" / "data.json").read_text(encoding="utf-8")) == built
+    js = (ROOT / "monitor" / "data.js").read_text(encoding="utf-8")
+    assert json.loads(js.removeprefix("window.MONITOR_DATA = ").rstrip().removesuffix(";")) == built
+
+
+def test_warm_wall_time_leaves_out_the_reworded_questions():
+    run = {"wall_seconds": 150.7, "tasks": [{"wall_ms": 1500.0}, {"wall_ms": 700.0}],
+           "paraphrases": {"rows": [{"wall_ms": 148500.0}]}}
+    assert script("summarise").task_wall_seconds(run) == 2.2
+
+
+def test_the_quoted_test_counts_are_current():
+    inv = json.loads((RES / "inventory.json").read_text(encoding="utf-8"))["tests"]
+    count = script("record_inventory").collected
+    assert inv == {"collected": count(), "golden": count("-m", "golden")}
 
 
 def test_committed_results_hold_no_model_text():

@@ -355,7 +355,7 @@
   }
  ],
  "score": 1.0,
- "seconds": 205.7,
+ "seconds": 262.5,
  "suite": "pytest -m 'not golden' -x",
  "survived": 0,
  "survivors": [],

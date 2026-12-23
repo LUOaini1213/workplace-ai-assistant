@@ -210,7 +210,7 @@ class Harness:
             executed = world = False
             if r.status == "needs_confirmation" and p is not None:
                 done = a.decide(me, p.id, True)
-                calls += done.calls
+                calls = done.calls or calls      # the resumed run reports the whole turn, earlier calls included
                 executed = done.status == "executed"
                 world = world_ok(t.get("after_confirm", {}), a.workspace) if executed else False
                 out["confirm_status"] = done.status
@@ -291,6 +291,15 @@ class Harness:
             if progress:
                 progress(i, len(tasks), res)
         return rows
+
+
+def require_reference_index(index: Index) -> None:
+    """Stop unless the index was built with bge-small. ``wpa.cli build`` falls back to feature hashing when the
+    model files are missing; scores on that index must not replace the committed ones."""
+    name = getattr(index.embedder, "name", "?")
+    if not name.startswith("BAAI/bge-small-en-v1.5"):
+        raise SystemExit(f"data/index was built with {name!r}, not bge-small-en-v1.5; nothing was written. Download "
+                         "the model files (see the README) and run: python -m wpa.cli build --embedder bge")
 
 
 # ----------------------------------------------------------------------------------------------- metrics
