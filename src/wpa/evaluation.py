@@ -293,6 +293,15 @@ class Harness:
         return rows
 
 
+def require_reference_index(index: Index) -> None:
+    """Stop unless the index was built with bge-small. ``wpa.cli build`` falls back to feature hashing when the
+    model files are missing; scores on that index must not replace the committed ones."""
+    name = getattr(index.embedder, "name", "?")
+    if not name.startswith("BAAI/bge-small-en-v1.5"):
+        raise SystemExit(f"data/index was built with {name!r}, not bge-small-en-v1.5; nothing was written. Download "
+                         "the model files (see the README) and run: python -m wpa.cli build --embedder bge")
+
+
 # ----------------------------------------------------------------------------------------------- metrics
 def rate(rows: list[dict], key: str = "passed") -> float | None:
     vals = [bool(r[key]) for r in rows if r.get(key) is not None]

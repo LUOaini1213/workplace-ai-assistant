@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from wpa import prompts  # noqa: E402
 from wpa.app import QA_MIN_SIM  # noqa: E402
-from wpa.evaluation import Harness, load_tasks, summarise  # noqa: E402
+from wpa.evaluation import Harness, load_tasks, require_reference_index, summarise  # noqa: E402
 from wpa.index import Index  # noqa: E402
 from wpa.llm import CachedLLM, OllamaClient, ResponseCache, StubLLM  # noqa: E402
 
@@ -57,6 +57,8 @@ def main() -> int:
         keep = set(a.only.split(","))
         tasks = [t for t in tasks if t["type"] in keep or t["id"] in keep]
     index = Index.load(ROOT / "data" / "index")
+    if not a.only:
+        require_reference_index(index)
     inner = StubLLM() if a.model == "rules-stub" else OllamaClient(a.model)
     if isinstance(inner, OllamaClient):
         unload_others(inner)
@@ -73,6 +75,7 @@ def main() -> int:
               f"{r['llm_calls']} calls {r['latency_ms'] / 1000:6.1f}s", flush=True)
 
     rows = harness.run(tasks, progress)
+    wall = time.perf_counter() - started        # the task set only; the reworded questions below are uncached
     paraphrase_rows = []
     if a.phase == "warm" and not a.only:
         # Exact-match caching cannot help a reworded question; measure that, and whether answers hold.
@@ -90,7 +93,7 @@ def main() -> int:
                      "retrieval": "hybrid (BM25 + bge-small-en-v1.5, RRF k=60)", "max_agent_steps": 4},
         "machine": {"gpu": "GTX 1650 4 GB", "os": platform.system()},
         "run_date": datetime.now().astimezone().strftime("%Y-%m-%d"),
-        "wall_seconds": round(time.perf_counter() - started, 1),
+        "wall_seconds": round(wall, 1),
         "summary": summarise(rows),
         "tasks": rows,
     }

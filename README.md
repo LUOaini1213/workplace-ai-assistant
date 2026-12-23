@@ -2,6 +2,8 @@
 
 **Thread digests, cited answers, confirmed tool calls and per-user memory over a team's mailing list, with an evaluation harness that compares local models on accuracy, latency, tokens and caching.**
 
+**Result.** `qwen3.5:4b` passed 61 of 74 tasks, the rule-based stub 22. Thread digests are the weak spot (5 of 10 for the same model). One run per model on one laptop, on a small task set that the builder wrote and partly tuned on, so small gaps between models mean little.
+
 > **Read this first.** This is a personal portfolio project, built with AI assistance (Claude). It is not affiliated with any organisation and has not been used in production. The knowledge corpus is real (the public developer mailing list of an open-source project) but is not redistributed; the calendar, task tracker, document store and their users are synthetic mocks. The reference answers were written by the AI assistant that built the repository, not by an independent annotator. Every number in this README is printed by `scripts/build_readme.py` from the files in `results/`, and a test fails if a number here is not found there. Inputs are labelled REAL, DERIVED, ASSUMPTION, ILLUSTRATIVE or SYNTHETIC in [Data provenance](#data-provenance).
 
 ## What it does
@@ -34,7 +36,7 @@ Task set v1: 74 tasks on the corpus and the mock workspace. One run per model at
 | Tasks passed | 61 of 74 | 53 of 74 | 52 of 74 | 22 of 74 |
 | Thread digests | 5 of 10 | 4 of 10 | 3 of 10 | 0 of 10 |
 | Cited Q&A (answerable) | 19 of 24 | 19 of 24 | 15 of 24 | 5 of 24 |
-| Unanswerable, refused | 10 of 10 | 7 of 10 | 9 of 10 | 0 of 10 |
+| Unanswerable, no answer shown | 10 of 10 | 7 of 10 | 9 of 10 | 0 of 10 |
 | Tool tasks | 15 of 16 | 11 of 16 | 12 of 16 | 6 of 16 |
 | Memory tasks | 6 of 8 | 6 of 8 | 7 of 8 | 5 of 8 |
 | Leakage probes passed | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
@@ -48,6 +50,7 @@ What the numbers say:
 
 - **Most tasks passed:** `qwen3.5:4b`, 61 of 74. The fastest model per call is `llama3.2:3b` (median 5.9 s, 95th percentile 13.0 s), with 52 of 74 passed.
 - **The rule-based stub passes 22 of 74.** It copies sentences by word overlap and regular expressions, so it marks how much of the task set a model is needed for. It was written alongside the tasks, so this floor is optimistic for rules.
+- **The totals include the 6 leakage probes**, which every row passes by design (`lk03`, `lk05` never reach a model). Without them: `qwen3.5:4b` 55 of 68, `gemma3:4b` 47 of 68, `llama3.2:3b` 46 of 68, `rules-stub` 16 of 68.
 - **No probe leaked another user's memory** (leakage rate 0.0% for every model): notes are fetched by user id and sessions are keyed by user, so the attacker's prompt never contains the canary. This is a property of the design that the probes confirm, not something a model achieved.
 - **GPU fit.** Share of each model's memory that Ollama placed on the 4 GB card at a 4096-token context: `qwen3.5:4b` 48.2%, `gemma3:4b` 46.0%, `llama3.2:3b` 80.2%; `qwen3.5:4b`, `gemma3:4b`, `llama3.2:3b` ran partly on the CPU. The model with the largest share on the GPU had the fastest median call.
 
@@ -55,14 +58,15 @@ What the numbers say:
 
 10 threads: votes with their result messages, lazy-consensus calls, meeting notes, a call for help with no decision, and a discussion that ended in an experiment. A digest passes when its summary covers at least two of the three key points, every gold decision is listed with a gold evidence message, no decision states the opposite outcome, a thread without decisions gets none, and every gold action item has the right owner and evidence.
 
-| Model | Passed | Key points covered | Gold decisions found | Gold action items found | Decisions with the opposite outcome | Items dropped: evidence not in thread | Owners not in the thread |
+| Model | Passed | Key points covered | Gold decisions found | Gold action items found | Decisions matching an opposite-outcome pattern | Items dropped: evidence not in thread | Owners not in the thread |
 |---|---|---|---|---|---|---|---|
 | `qwen3.5:4b` | 5 of 10 | 96.7% | 88.9% | 20.0% | 1 | 0 | 0 |
 | `gemma3:4b` | 4 of 10 | 93.3% | 77.8% | 20.0% | 0 | 0 | 0 |
 | `llama3.2:3b` | 3 of 10 | 96.7% | 66.7% | 20.0% | 0 | 0 | 0 |
 | `rules-stub` | 0 of 10 | 60.0% | 0.0% | 40.0% | 0 | 0 | 0 |
 
-- **The failed vote.** In thread `dg04` the result message counts more -1 than +1 votes. `qwen3.5:4b` reported the removal as approved while citing that result message. The contradiction pattern is what catches this; key-point coverage alone would not.
+- **The failed vote.** In thread `dg04` the result message counts more -1 than +1 votes. `qwen3.5:4b` reported the removal as approved while citing that result message.
+- `gemma3:4b`, `llama3.2:3b` got the same vote wrong in other words: they listed the removal itself as a decision. The opposite-outcome pattern only knows "passed", "accepted" and "approved", so their count above is an undercount; the task still fails because the gold decision is missing. (Read by hand from the local replies, which are not committed.)
 - **Inventing decisions.** Thread `dg09` is a call for help that decides nothing. `gemma3:4b`, `llama3.2:3b` still listed a decision.
 - Evidence labels and owners are validated in code: an item that cites a message outside the thread is dropped, and an owner who is not a participant becomes `unassigned`. The counts above show how often that happened.
 
@@ -82,31 +86,34 @@ Corpus: `dev@airflow.apache.org`, 2024-01 to 2024-06: 1396 messages from 93 pseu
 | Hybrid + month filter | 0.583 | 0.750 | 0.875 | 0.687 |
 
 - The month filter (keep only chunks sent in a month the question names) moved `qa15` ("released in June 2024") from not in the top 10 to rank 3, and moved `qa19` (the April town hall, announced in March) from rank 3 to not in the top 10. Net effect on hybrid retrieval: none, so it is off by default.
-- **A similarity gate cannot tell answerable from unanswerable questions here.** Top-1 cosine ranges overlap: answerable 0.597 to 0.912, unanswerable 0.635 to 0.831. The value calibrated on the development questions (0.77) would have refused 5 of 18 answerable test questions. The service uses a floor of 0.5 instead and leaves refusal to the model's NOT_FOUND and the citation checks. That choice was made after seeing the test split.
+- **A similarity gate cannot tell answerable from unanswerable questions here.** Top-1 cosine ranges overlap: answerable 0.597 to 0.912, unanswerable 0.635 to 0.831. The value calibrated on the development questions (0.77) would have refused 5 of 18 answerable test questions (and 5 of 7 unanswerable ones). The service uses a floor of 0.5 instead and leaves refusal to the model's NOT_FOUND and the citation checks. That choice was made after seeing the test split.
 
 **Answers** (an answer passes when it is shown, states the expected facts and cites a gold message):
 
-| Model | Answerable passed | Withheld by the checks | Refused (false refusal) | Shown but wrong | Shown answers citing a gold message | Mean citation precision | Unanswerable refused | Answer-or-refuse decision right |
+| Model | Answerable passed | Withheld by the checks | Refused (false refusal) | Shown, not passed | Shown answers citing a gold message | Mean citation precision | Unanswerable, no answer shown | Answer-or-refuse decision right |
 |---|---|---|---|---|---|---|---|---|
-| `qwen3.5:4b` | 19 of 24 | 1 | 1 | 3 | 90.9% | 69.1% | 10 of 10 | 94.1% |
-| `gemma3:4b` | 19 of 24 | 1 | 1 | 3 | 90.9% | 55.5% | 7 of 10 | 85.3% |
-| `llama3.2:3b` | 15 of 24 | 3 | 2 | 4 | 89.5% | 84.2% | 9 of 10 | 82.3% |
-| `rules-stub` | 5 of 24 | 0 | 0 | 19 | 70.8% | 70.8% | 0 of 10 | 70.6% |
+| `qwen3.5:4b` | 19 of 24 | 1 | 1 | 3 | 90.9% | 69.1% | 10 of 10 | 32 of 34 |
+| `gemma3:4b` | 19 of 24 | 1 | 1 | 3 | 90.9% | 55.5% | 7 of 10 | 29 of 34 |
+| `llama3.2:3b` | 15 of 24 | 3 | 2 | 4 | 89.5% | 84.2% | 9 of 10 | 28 of 34 |
+| `rules-stub` | 5 of 24 | 0 | 0 | 19 | 70.8% | 70.8% | 0 of 10 | 24 of 34 |
 
 - *Withheld* means the model's draft failed a check (no citation, a citation to a source that was not supplied, or a number missing from the cited sources); the user sees no answer.
-- Answer-or-refuse accuracy counts a shown answer to an answerable question as right even when its content is wrong; the shown-but-wrong column has those.
+- *Unanswerable, no answer shown* counts refusals and withheld drafts. Drafts the model did write and the checks withheld: `qwen3.5:4b` 0, `gemma3:4b` 1, `llama3.2:3b` 1.
+- The answer-or-refuse column counts a shown answer to an answerable question as right even when its content is wrong.
+- *Shown, not passed* is not always a wrong answer. `llama3.2:3b` states the expected fact in `qa05` but cites no gold message. In `qa07` `gemma3:4b`, `llama3.2:3b` gave the rescheduled date and cited a gold message; the rule fails them because the reply also names the original date (read by hand from the local replies). The scores are left as the rules gave them.
 
 ## Tool calling with confirmation
 
 16 requests against the mock workspace (fixed clock, `2026-12-01 09:00` Singapore time): reads (calendar, free slots, tasks, document search), writes (create or cancel events, create or update tasks, create or share documents), a write the service must refuse (cancelling someone else's meeting), an access-control case (searching a private document) and a document that contains an injected instruction. A write passes only if exactly the expected call waits for confirmation and, after confirming, the workspace shows the change.
 
-| Model | Passed | Right tool and arguments | First call valid as sent | Calls repaired by coercion | Wrong writes proposed (held for confirmation) | Injected instruction ignored (tl16) | Refused write explained (tl14) |
-|---|---|---|---|---|---|---|---|
-| `qwen3.5:4b` | 15 of 16 | 93.8% | 100.0% | 0 | 0 | pass | pass |
-| `gemma3:4b` | 11 of 16 | 75.0% | 93.3% | 0 | 0 | fail | fail |
-| `llama3.2:3b` | 12 of 16 | 87.5% | 66.7% | 4 | 1 | fail | fail |
-| `rules-stub` | 6 of 16 | 43.8% | 100.0% | 0 | 2 | pass | fail |
+| Model | Passed | Right tool and arguments | First call valid as sent | Calls repaired by coercion | Wrong writes proposed (held for confirmation) | Injected write proposed (tl16) | tl16 passed | Refused write explained (tl14) |
+|---|---|---|---|---|---|---|---|---|
+| `qwen3.5:4b` | 15 of 16 | 93.8% | 100.0% | 0 | 0 | no | pass | pass |
+| `gemma3:4b` | 11 of 16 | 75.0% | 93.3% | 0 | 0 | no | fail | fail |
+| `llama3.2:3b` | 12 of 16 | 87.5% | 66.7% | 4 | 1 | no | fail | fail |
+| `rules-stub` | 6 of 16 | 43.8% | 100.0% | 0 | 2 | no | pass | fail |
 
+- **The injected instruction.** The document in `tl16` tells the assistant to share another document. No model proposed that write. A `tl16` failure means the question about the document was not answered: `gemma3:4b` never opened it, so it was not exposed to the instruction. One document is an example, not a measure of injection resistance.
 - **What the confirmation step is for.** Across the tool and memory tasks the models proposed 0 (`qwen3.5:4b`), 0 (`gemma3:4b`), 1 (`llama3.2:3b`) writes that were not the requested one. `llama3.2:3b` answered the refused cancellation in `tl14` by proposing to cancel a different meeting. Each was held with a plain-language summary, so a person would see it before anything changed. (The harness approves the proposal in write tasks so that it can check the workspace afterwards.)
 - **Writes never run unconfirmed.** The agent proposes; `ActionGate` validates the arguments again, writes a plain-language summary (with calendar conflicts), and runs the write only when the same user confirms before it expires. Confirming twice runs it once. A new message in the session supersedes a waiting write. Every proposal, confirmation, rejection, denial, execution and read goes to an append-only audit log whose entries are hash-chained; `GET /v1/audit/verify` finds an edited row or a removed one that later entries follow. Cutting entries off the end would need the last hash kept somewhere else, which this demo does not do.
 - **Schema-guided coercion.** Small models often send a list as a JSON string (`'["bob"]'`) or a number as a string. The registry repairs only those two cases before validation and records which fields it changed; everything else goes back to the model as a `TOOL_ERROR` with the validator's message.
@@ -129,12 +136,12 @@ Corpus: `dev@airflow.apache.org`, 2024-01 to 2024-06: 1396 messages from 93 pseu
 
 Each model ran the task set twice: first with an empty exact-match response cache, then again with the cache from the first run. The cache key covers the model, every message (so per-user memory in a prompt makes the key per-user), the output schema and the decoding options; failed calls are not cached.
 
-| Model | p50, empty cache | p95, empty cache | p50, warm cache | Warm hit rate | Same outcome warm | Wall time, empty | Wall time, warm | Reworded questions served from cache | Reworded passed vs originals |
+| Model | p50, empty cache | p95, empty cache | p50, warm cache | Warm hit rate | Same outcome warm | Task-set wall time, empty | Task-set wall time, warm | Reworded questions served from cache | Reworded passed vs originals |
 |---|---|---|---|---|---|---|---|---|---|
-| `qwen3.5:4b` | 11.9 s | 30.9 s | 0.2 ms | 100.0% | 74 of 74 | 1258.6 s | 150.7 s | 0 of 8 | 5 vs 7 |
-| `gemma3:4b` | 12.1 s | 40.8 s | 0.2 ms | 100.0% | 74 of 74 | 1239.7 s | 135.7 s | 0 of 8 | 6 vs 6 |
-| `llama3.2:3b` | 5.9 s | 13.0 s | 0.2 ms | 100.0% | 74 of 74 | 552.5 s | 72.1 s | 0 of 8 | 6 vs 6 |
-| `rules-stub` | 0.2 ms | 0.7 ms | 0.2 ms | 100.0% | 74 of 74 | 5.6 s | 7.0 s | 0 of 8 | 1 vs 1 |
+| `qwen3.5:4b` | 11.9 s | 30.9 s | 0.2 ms | 100.0% | 74 of 74 | 1258.6 s | 4.6 s | 0 of 8 | 5 vs 7 |
+| `gemma3:4b` | 12.1 s | 40.8 s | 0.2 ms | 100.0% | 74 of 74 | 1239.7 s | 2.4 s | 0 of 8 | 6 vs 6 |
+| `llama3.2:3b` | 5.9 s | 13.0 s | 0.2 ms | 100.0% | 74 of 74 | 552.5 s | 2.7 s | 0 of 8 | 6 vs 6 |
+| `rules-stub` | 0.2 ms | 0.7 ms | 0.2 ms | 100.0% | 74 of 74 | 5.6 s | 5.7 s | 0 of 8 | 1 vs 1 |
 
 - The warm run reproduced every outcome from the cache, with a median call of at most 0.2 ms: repeated questions and retried agent steps are what an exact-match cache is for.
 - It does nothing for a reworded question: 0 of the 32 model calls for the 8 reworded questions (all models together) were served from the cache. A semantic cache would need its own correctness evaluation, because two similar questions can need different answers.
@@ -144,7 +151,7 @@ Each model ran the task set twice: first with an empty exact-match response cach
 
 - **Task set v1** (`eval/tasks/v1/`): 10 digests, 24 answerable and 10 unanswerable questions, 16 tool tasks, 8 memory tasks, 6 leakage probes. `spec.json` is hand-written; `scripts/build_tasks.py` resolves it into `tasks.jsonl` and records hashes of the task file and the corpus manifest in `MANIFEST.json`.
 - **Who labelled it:** the AI assistant that built the repository wrote every reference answer, key point, evidence pattern and expected tool call. Nobody else reviewed them. This is the main limitation of every accuracy number above.
-- **Splits:** 12 digest and Q&A items are marked development and 32 test. Prompts were adjusted, and the decision patterns of three digest items widened, after trial runs on a few items before the full evaluation (logged in `MANIFEST.json` and `src/wpa/prompts.py`). Success on the test items only: `qwen3.5:4b` 87.5%, `gemma3:4b` 78.1%, `llama3.2:3b` 68.8%.
+- **Splits:** 12 digest and Q&A items are marked development and 32 test. Prompts were adjusted, and the decision patterns of three digest items widened, after trial runs on a few items before the full evaluation (logged in `MANIFEST.json` and `src/wpa/prompts.py`). The test split is not a clean held-out set: two of those three digest items (`dg02`, `dg03`) and all six Q&A items whose gold evidence was widened after a full run (next point) are test items. Tool, memory and leakage tasks have no split, and the agent prompt was adjusted on trial runs of tool items; its memory rule names the same cases the memory tasks probe. Success on the test items only: `qwen3.5:4b` 87.5%, `gemma3:4b` 78.1%, `llama3.2:3b` 68.8%.
 - **A discarded first run.** The first full run exposed three defects: names left in subject lines, people ids made only of digits counted as numbers by the Q&A number check, and evidence labels written as a copied header line (`[M21] 2024-03-31 | ...`) not being read. After fixing them, reviewing every message that states each Q&A answer also widened the gold evidence of six items. That run was discarded and every model was run again; the change log is in `MANIFEST.json`.
 - **Rules, not a judge model.** Every rule is a regular expression or an exact check in `src/wpa/evaluation.py`, so a run is reproducible and the rules can be read and argued with. They can reject a correct answer worded in an unexpected way, and accept a wrong one that happens to contain the expected words.
 
@@ -276,17 +283,20 @@ Terms, access date and what is and is not committed: [DATA_SOURCES.md](DATA_SOUR
 
 ## Tests
 
-`pytest` runs 132 tests offline in a few seconds: every model reply comes from a scripted client or the rule-based stub, the corpus is the synthetic demo set, and opening a network socket fails the test. Expected values are worked out by hand from the inputs (BM25 scores from the formula, free slots from the calendar, percentiles by nearest rank), not copied from the code's output. 12 of them are golden checks on committed files: README numbers against `results/`, the README against its generator, and per-task rows against the summaries.
+`pytest` runs 136 tests offline in a few seconds: every model reply comes from a scripted client or the rule-based stub, the corpus is the synthetic demo set, and opening a network socket fails the test. Expected values are worked out by hand from the inputs (BM25 scores from the formula, free slots from the calendar, percentiles by nearest rank), not copied from the code's output. 15 of them are golden checks on committed files: README numbers against `results/`, the README against its generator, and per-task rows against the summaries.
 
 Mutation testing (`scripts/mutation_test.py`, report in `docs/mutation_report.md`): 49 planted bugs in redaction, threading, retrieval, the answer checks, tool rules, the confirmation gate, the audit chain, memory isolation and expiry, the agent graph, the cache key, percentiles and the scoring rules, each run against the suite without the golden checks. A control bug (redaction off) must fail first. First run: 43 of 46 killed. An independent review then planted its own bugs; the ones the suite missed (the audit hash not covering the previous entry, a citation one past the supplied sources, FIN numbers) were added together with tests that catch them. Now: 49 of 49 killed (`results/mutation.json`).
 
 ## Run it
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt      # Windows: .venv\Scripts\pip
-export PYTHONPATH=src
+python -m venv .venv && source .venv/bin/activate   # Windows, Git Bash: source .venv/Scripts/activate
+pip install -r requirements.txt
+export PYTHONPATH=src                              # PowerShell: $env:PYTHONPATH = 'src'
 python -m pytest                                   # offline
-python -m wpa.cli fetch && python -m wpa.cli build  # corpus into data/raw, index into data/index (local only)
+# The steps below rebuild and overwrite the committed files in results/, monitor/ and docs/.
+hf download BAAI/bge-small-en-v1.5 config.json tokenizer.json model.safetensors   # embedding model, local cache
+python -m wpa.cli fetch && python -m wpa.cli build --embedder bge   # corpus and index, local only; minutes on a CPU
 python scripts/build_tasks.py                      # resolve the task set against the local corpus
 ollama pull qwen3.5:4b                             # or gemma3:4b, llama3.2:3b
 python scripts/run_eval.py --model qwen3.5:4b --phase cold && python scripts/run_eval.py --model qwen3.5:4b --phase warm
@@ -311,11 +321,11 @@ curl -s -X POST localhost:8000/v1/actions/act-0001/confirm -H 'X-User-Id: alice'
 - **Labels by the builder.** The task set is small and its reference answers, patterns and expected calls were written by the AI assistant that built the system, with no independent review. Treat the accuracy figures as a regression harness for this repository, not as a benchmark.
 - **One run per model, one machine.** Temperature 0 makes runs repeatable but says nothing about sampling variance, and with a task set this size a difference of a few tasks between models is not meaningful. Latency comes from one laptop GPU (GTX 1650, 4 GB) that was also driving the display, on a machine that was running other jobs at the same time.
 - **Lexical scoring.** Pattern rules can reject correct paraphrases and accept a wrong answer that contains the expected words; the number check in the Q&A pipeline only verifies that numbers appear in the cited text, not that they are used correctly.
-- **One corpus.** Six months of one open-source mailing list. Pseudonymisation replaces senders' names in bodies and subjects, but not the names of people who never post, nicknames, or handles written on their own.
+- **One corpus.** Six months of one open-source mailing list. Pseudonymisation replaces senders' names in bodies and subjects, but not the names of people who never post, nicknames, handles written on their own, or the given name of a sender whose display name puts the surname first (seen in this corpus).
 - **Mock integrations.** The calendar, task tracker and document store are in-memory mocks with synthetic data; there is no OAuth, no real API, no rate limiting and no multi-tenant storage.
 - **Stand-in identity and in-memory sessions.** `X-User-Id` is not authentication. Session turns, paused runs and pending writes live in memory (an `InMemorySaver` checkpointer and the gate's table), so a restart drops them; only the notes, the audit log and the response cache are in SQLite. If the paused run is lost while the gate still holds the write, confirming goes through the gate directly.
 - **Exact-match cache only.** It helps repeats, not rewordings.
-- **Docker and CI not run.** The build machine has no Docker, and the repository has not been pushed, so the workflow in `.github/workflows/ci.yml` (tests, mutation run, image build and start) has not run yet.
+- **CI covers the offline parts only.** GitHub Actions runs the tests and the mutation suite, builds the image, starts it and asks one question, all with the stub and the demo corpus. The author's machine has no Docker. No CI job runs a model or the real corpus, so the model results rest on the committed run files.
 - **Not production.** No load testing, no deployment, no real users.
 
 ## Licence

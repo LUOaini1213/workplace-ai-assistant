@@ -54,11 +54,15 @@ def supported(token: str, after: str, values: set) -> bool:
     return any(f"{v * k:.{d}f}" == want for v in values for k in scaled)
 
 
-def render_readme() -> str:
-    spec = importlib.util.spec_from_file_location("build_readme", ROOT / "scripts" / "build_readme.py")
+def script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.render()
+    return mod
+
+
+def render_readme() -> str:
+    return script("build_readme").render()
 
 
 def test_every_readme_number_is_in_the_results():
@@ -103,6 +107,26 @@ def test_summaries_recompute_from_the_per_task_rows():
         if run["phase"] == "cold":
             row = next(m for m in summary["models"] if m["model"] == run["model"])
             assert (row["passed"], row["latency_ms_p50"]) == (run["summary"]["passed"], run["summary"]["latency_ms_p50"])
+
+
+def test_summary_and_monitor_files_are_what_the_run_files_give():
+    built = script("summarise").build()
+    assert json.loads((RES / "summary.json").read_text(encoding="utf-8")) == built
+    assert json.loads((ROOT / "monitor" / "data.json").read_text(encoding="utf-8")) == built
+    js = (ROOT / "monitor" / "data.js").read_text(encoding="utf-8")
+    assert json.loads(js.removeprefix("window.MONITOR_DATA = ").rstrip().removesuffix(";")) == built
+
+
+def test_warm_wall_time_leaves_out_the_reworded_questions():
+    run = {"wall_seconds": 150.7, "tasks": [{"wall_ms": 1500.0}, {"wall_ms": 700.0}],
+           "paraphrases": {"rows": [{"wall_ms": 148500.0}]}}
+    assert script("summarise").task_wall_seconds(run) == 2.2
+
+
+def test_the_quoted_test_counts_are_current():
+    inv = json.loads((RES / "inventory.json").read_text(encoding="utf-8"))["tests"]
+    count = script("record_inventory").collected
+    assert inv == {"collected": count(), "golden": count("-m", "golden")}
 
 
 def test_committed_results_hold_no_model_text():

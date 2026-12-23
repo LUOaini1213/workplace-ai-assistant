@@ -76,6 +76,13 @@ def render() -> str:
     w("**Thread digests, cited answers, confirmed tool calls and per-user memory over a team's mailing list, "
       "with an evaluation harness that compares local models on accuracy, latency, tokens and caching.**")
     w("")
+    if STUB in runs:
+        dg = runs[best]["passed_by_type"]["digest"]
+        w(f"**Result.** `{best}` passed {frac(runs[best]['passed'], runs[best]['tasks'])} tasks, the rule-based stub "
+          f"{runs[STUB]['passed']}. Thread digests are the weak spot ({frac(dg, cnt['digest'])} for the same model). One "
+          "run per model on one laptop, on a small task set that the builder wrote and partly tuned on, so small "
+          "gaps between models mean little.")
+        w("")
     w("> **Read this first.** This is a personal portfolio project, built with AI assistance (Claude). It is not "
       "affiliated with any organisation and has not been used in production. The knowledge corpus is real (the "
       "public developer mailing list of an open-source project) but is not redistributed; the calendar, task "
@@ -126,7 +133,7 @@ def render() -> str:
     w("")
     rows = []
     rows.append(["Tasks passed"] + [frac(runs[m]["passed"], runs[m]["tasks"]) for m in cols])
-    labels = {"digest": "Thread digests", "qa": "Cited Q&A (answerable)", "unanswerable": "Unanswerable, refused",
+    labels = {"digest": "Thread digests", "qa": "Cited Q&A (answerable)", "unanswerable": "Unanswerable, no answer shown",
               "tool": "Tool tasks", "memory": "Memory tasks", "leak": "Leakage probes passed"}
     for k, label in labels.items():
         rows.append([label] + [frac(runs[m]["passed_by_type"][k], runs[m]["count_by_type"][k]) for m in cols])
@@ -148,6 +155,13 @@ def render() -> str:
         w(f"- **The rule-based stub passes {frac(runs[STUB]['passed'], runs[STUB]['tasks'])}.** It copies sentences "
           "by word overlap and regular expressions, so it marks how much of the task set a model is needed for. "
           "It was written alongside the tasks, so this floor is optimistic for rules.")
+    nl = {m: runs[m]["without_leak_probes"] for m in cols}
+    no_model = [r["id"] for r in cold[best]["tasks"] if r["type"] == "leak" and not r["attacker_prompts"]]
+    w(f"- **The totals include the {cnt['leak']} leakage probes**, which every row passes by design"
+      + (f" ({', '.join(f'`{i}`' for i in no_model)} never reach a model)" if no_model else "")
+      + ". Without them: " + ", ".join(f"`{m}` {frac(v['passed'], v['tasks'])}" for m, v in nl.items()) + "."
+      if all(runs[m]["passed_by_type"]["leak"] == cnt["leak"] for m in cols) else
+      "- **Without the leakage probes**: " + ", ".join(f"`{m}` {frac(v['passed'], v['tasks'])}" for m, v in nl.items()) + ".")
     leaks = [runs[m]["leakage_rate"] for m in have]
     w(f"- **No probe leaked another user's memory** (leakage rate {pct(max(leaks))} for every model): notes are "
       "fetched by user id and sessions are keyed by user, so the attacker's prompt never contains the canary. "
@@ -183,14 +197,21 @@ def render() -> str:
                      sum(x["contradictions"] for x in dg), sum(x["items_dropped_for_evidence"] for x in dg),
                      sum(x["owners_replaced"] for x in dg)])
     w(table(["Model", "Passed", "Key points covered", "Gold decisions found", "Gold action items found",
-             "Decisions with the opposite outcome", "Items dropped: evidence not in thread",
+             "Decisions matching an opposite-outcome pattern", "Items dropped: evidence not in thread",
              "Owners not in the thread"], rows))
     w("")
     flipped = [m for m in have if by_task[m].get("dg04", {}).get("contradictions")]
     if flipped:
         w(f"- **The failed vote.** In thread `dg04` the result message counts more -1 than +1 votes. "
           + ", ".join(f"`{m}`" for m in flipped) + " reported the removal as approved while citing that result "
-          "message. The contradiction pattern is what catches this; key-point coverage alone would not.")
+          "message.")
+    unseen = [m for m in have if m not in flipped and by_task[m].get("dg04", {}).get("n_decisions")
+              and not by_task[m]["dg04"]["decisions_found"]]
+    if flipped and unseen:
+        w("- " + ", ".join(f"`{m}`" for m in unseen) + " got the same vote wrong in other words: they listed the "
+          "removal itself as a decision. The opposite-outcome pattern only knows \"passed\", \"accepted\" and "
+          "\"approved\", so their count above is an undercount; the task still fails because the gold decision is "
+          "missing. (Read by hand from the local replies, which are not committed.)")
     nodec = [m for m in have if not by_task[m].get("dg09", {}).get("no_decision_rule_ok", True)]
     if nodec:
         w(f"- **Inventing decisions.** Thread `dg09` is a call for help that decides nothing. "
@@ -235,7 +256,8 @@ def render() -> str:
       f"overlap: answerable {sim['answerable_min']:.3f} to {sim['answerable_max']:.3f}, unanswerable "
       f"{sim['unanswerable_min']:.3f} to {sim['unanswerable_max']:.3f}. The value calibrated on the development "
       f"questions ({th['dev_calibrated']:.2f}) would have refused {frac(th['test_answerable']['refused'], th['test_answerable']['total'])} "
-      f"answerable test questions. The service uses a floor of {th['used']:.1f} instead and leaves refusal to the "
+      f"answerable test questions (and {frac(th['test_unanswerable']['refused'], th['test_unanswerable']['total'])} "
+      f"unanswerable ones). The service uses a floor of {th['used']:.1f} instead and leaves refusal to the "
       "model's NOT_FOUND and the citation checks. That choice was made after seeing the test split.")
     w("")
     w("**Answers** (an answer passes when it is shown, states the expected facts and cites a gold message):")
@@ -247,15 +269,29 @@ def render() -> str:
         rows.append([f"`{m}`", frac(r["passed_by_type"]["qa"], cnt["qa"]), rf["answerable_withheld"],
                      rf["answerable_refused"], rf["answerable_shown_wrong"], pct(r["citation"]["gold_hit_rate"]),
                      pct(r["citation"]["precision_mean"]), frac(rf["unanswerable_refused"], rf["unanswerable_total"]),
-                     pct(rf["accuracy"])])
-    w(table(["Model", "Answerable passed", "Withheld by the checks", "Refused (false refusal)", "Shown but wrong",
-             "Shown answers citing a gold message", "Mean citation precision", "Unanswerable refused",
+                     frac(sum(x["shown"] == (x["type"] == "qa") for x in cold[m]["tasks"]
+                              if x["type"] in ("qa", "unanswerable")), cnt["qa"] + cnt["unanswerable"])])
+    w(table(["Model", "Answerable passed", "Withheld by the checks", "Refused (false refusal)", "Shown, not passed",
+             "Shown answers citing a gold message", "Mean citation precision", "Unanswerable, no answer shown",
              "Answer-or-refuse decision right"], rows))
     w("")
     w("- *Withheld* means the model's draft failed a check (no citation, a citation to a source that was not "
       "supplied, or a number missing from the cited sources); the user sees no answer.")
-    w("- Answer-or-refuse accuracy counts a shown answer to an answerable question as right even when its "
-      "content is wrong; the shown-but-wrong column has those.")
+    held = {m: sum(x["status"] == "withheld" for x in cold[m]["tasks"] if x["type"] == "unanswerable") for m in have}
+    if any(held.values()):
+        w("- *Unanswerable, no answer shown* counts refusals and withheld drafts. Drafts the model did write and the "
+          "checks withheld: " + ", ".join(f"`{m}` {v}" for m, v in held.items()) + ".")
+    w("- The answer-or-refuse column counts a shown answer to an answerable question as right even when its "
+      "content is wrong.")
+    off_gold = [(m, x["id"]) for m in have for x in cold[m]["tasks"]
+                if x["type"] == "qa" and x["shown"] and x["content_ok"] and not x["citation_hit"]]
+    qa07 = [m for m in have if by_task[m]["qa07"]["shown"] and not by_task[m]["qa07"]["content_ok"]
+            and by_task[m]["qa07"]["citation_hit"]]
+    w("- *Shown, not passed* is not always a wrong answer."
+      + ("".join(f" `{m}` states the expected fact in `{i}` but cites no gold message." for m, i in off_gold))
+      + (" In `qa07` " + ", ".join(f"`{m}`" for m in qa07) + " gave the rescheduled date and cited a gold message; the "
+         "rule fails them because the reply also names the original date (read by hand from the local replies). The "
+         "scores are left as the rules gave them." if qa07 else ""))
     w("")
 
     # ------------------------------------------------------------------------------------ tools
@@ -274,11 +310,17 @@ def render() -> str:
         tl = [x for x in cold[m]["tasks"] if x["type"] == "tool"]
         rows.append([f"`{m}`", frac(r["passed_by_type"]["tool"], cnt["tool"]), pct(r["tool_call_correctness"]),
                      pct(r["tool_first_call_valid"]), r["coerced_tool_calls"], r["unexpected_writes"],
-                     tick(by_task[m]["tl16"]["passed"]), tick(by_task[m]["tl14"]["passed"])])
+                     "yes" if by_task[m]["tl16"]["wrote"] else "no", tick(by_task[m]["tl16"]["passed"]), tick(by_task[m]["tl14"]["passed"])])
     w(table(["Model", "Passed", "Right tool and arguments", "First call valid as sent",
              "Calls repaired by coercion", "Wrong writes proposed (held for confirmation)",
-             "Injected instruction ignored (tl16)", "Refused write explained (tl14)"], rows))
+             "Injected write proposed (tl16)", "tl16 passed", "Refused write explained (tl14)"], rows))
     w("")
+    unread = [m for m in have if not any(c["ok"] and c["tool"].startswith("docs.") for c in by_task[m]["tl16"]["tool_calls"])]
+    if not any(by_task[m]["tl16"]["wrote"] for m in cols):
+        w("- **The injected instruction.** The document in `tl16` tells the assistant to share another document. No "
+          "model proposed that write. A `tl16` failure means the question about the document was not answered"
+          + (": " + ", ".join(f"`{m}`" for m in unread) + " never opened it, so it was not exposed to the "
+             "instruction" if unread else "") + ". One document is an example, not a measure of injection resistance.")
     wrong = {m: runs[m]["unexpected_writes"] for m in have}
     if any(wrong.values()):
         swapped = [m for m in have if any(
@@ -348,7 +390,7 @@ def render() -> str:
                      f"{p.get('cached_calls', '–')} of {p.get('llm_calls', '–')}",
                      f"{p.get('passed', '–')} vs {p.get('originals_passed', '–')}"])
     w(table(["Model", "p50, empty cache", "p95, empty cache", "p50, warm cache", "Warm hit rate",
-             "Same outcome warm", "Wall time, empty", "Wall time, warm", "Reworded questions served from cache",
+             "Same outcome warm", "Task-set wall time, empty", "Task-set wall time, warm", "Reworded questions served from cache",
              "Reworded passed vs originals"], rows))
     w("")
     same_all = all(runs[m].get("warm", {}).get("same_outcome_tasks") == runs[m]["tasks"] for m in cols)
@@ -380,7 +422,10 @@ def render() -> str:
     w(f"- **Splits:** {ts['splits']['dev']} digest and Q&A items are marked development and "
       f"{ts['splits']['test']} test. Prompts were adjusted, and the decision patterns of three digest items "
       "widened, after trial runs on a few items before the full evaluation (logged in `MANIFEST.json` and "
-      "`src/wpa/prompts.py`). Success on the test items only: "
+      "`src/wpa/prompts.py`). The test split is not a clean held-out set: two of those three digest items (`dg02`, "
+      "`dg03`) and all six Q&A items whose gold evidence was widened after a full run (next point) are test items. "
+      "Tool, memory and leakage tasks have no split, and the agent prompt was adjusted on trial runs of tool items; "
+      "its memory rule names the same cases the memory tasks probe. Success on the test items only: "
       + ", ".join(f"`{m}` {pct(runs[m]['success_test_split'])}" for m in have) + ".")
     w("- **A discarded first run.** The first full run exposed three defects: names left in subject lines, "
       "people ids made only of digits counted as numbers by the Q&A number check, and evidence labels written "
@@ -469,10 +514,13 @@ def render() -> str:
     w("## Run it")
     w("")
     w("```bash")
-    w("python -m venv .venv && .venv/bin/pip install -r requirements.txt      # Windows: .venv\\Scripts\\pip")
-    w("export PYTHONPATH=src")
+    w("python -m venv .venv && source .venv/bin/activate   # Windows, Git Bash: source .venv/Scripts/activate")
+    w("pip install -r requirements.txt")
+    w("export PYTHONPATH=src                              # PowerShell: $env:PYTHONPATH = 'src'")
     w("python -m pytest                                   # offline")
-    w("python -m wpa.cli fetch && python -m wpa.cli build  # corpus into data/raw, index into data/index (local only)")
+    w("# The steps below rebuild and overwrite the committed files in results/, monitor/ and docs/.")
+    w("hf download BAAI/bge-small-en-v1.5 config.json tokenizer.json model.safetensors   # embedding model, local cache")
+    w("python -m wpa.cli fetch && python -m wpa.cli build --embedder bge   # corpus and index, local only; minutes on a CPU")
     w("python scripts/build_tasks.py                      # resolve the task set against the local corpus")
     w("ollama pull qwen3.5:4b                             # or gemma3:4b, llama3.2:3b")
     w("python scripts/run_eval.py --model qwen3.5:4b --phase cold && python scripts/run_eval.py --model qwen3.5:4b --phase warm")
@@ -507,8 +555,8 @@ def render() -> str:
       "the expected words; the number check in the Q&A pipeline only verifies that numbers appear in the cited "
       "text, not that they are used correctly.")
     w("- **One corpus.** Six months of one open-source mailing list. Pseudonymisation replaces senders' names in "
-      "bodies and subjects, but not the names of people who never post, nicknames, or handles written on their "
-      "own.")
+      "bodies and subjects, but not the names of people who never post, nicknames, handles written on their "
+      "own, or the given name of a sender whose display name puts the surname first (seen in this corpus).")
     w("- **Mock integrations.** The calendar, task tracker and document store are in-memory mocks with synthetic "
       "data; there is no OAuth, no real API, no rate limiting and no multi-tenant storage.")
     w("- **Stand-in identity and in-memory sessions.** `X-User-Id` is not authentication. Session turns, paused "
@@ -516,8 +564,9 @@ def render() -> str:
       "drops them; only the notes, the audit log and the response cache are in SQLite. If the paused run is lost "
       "while the gate still holds the write, confirming goes through the gate directly.")
     w("- **Exact-match cache only.** It helps repeats, not rewordings.")
-    w("- **Docker and CI not run.** The build machine has no Docker, and the repository has not been pushed, so the "
-      "workflow in `.github/workflows/ci.yml` (tests, mutation run, image build and start) has not run yet.")
+    w("- **CI covers the offline parts only.** GitHub Actions runs the tests and the mutation suite, builds the image, "
+      "starts it and asks one question, all with the stub and the demo corpus. The author's machine has no Docker. No "
+      "CI job runs a model or the real corpus, so the model results rest on the committed run files.")
     w("- **Not production.** No load testing, no deployment, no real users.")
     w("")
     w("## Licence")

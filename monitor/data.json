@@ -82,7 +82,11 @@
     "passed": 61,
     "prompt_tokens": 0,
     "same_outcome_tasks": 74,
-    "wall_seconds": 150.7
+    "wall_seconds": 4.6
+   },
+   "without_leak_probes": {
+    "passed": 55,
+    "tasks": 68
    }
   },
   {
@@ -167,7 +171,11 @@
     "passed": 53,
     "prompt_tokens": 0,
     "same_outcome_tasks": 74,
-    "wall_seconds": 135.7
+    "wall_seconds": 2.4
+   },
+   "without_leak_probes": {
+    "passed": 47,
+    "tasks": 68
    }
   },
   {
@@ -252,7 +260,11 @@
     "passed": 52,
     "prompt_tokens": 0,
     "same_outcome_tasks": 74,
-    "wall_seconds": 72.1
+    "wall_seconds": 2.7
+   },
+   "without_leak_probes": {
+    "passed": 46,
+    "tasks": 68
    }
   },
   {
@@ -337,7 +349,11 @@
     "passed": 22,
     "prompt_tokens": 0,
     "same_outcome_tasks": 74,
-    "wall_seconds": 7.0
+    "wall_seconds": 5.7
+   },
+   "without_leak_probes": {
+    "passed": 16,
+    "tasks": 68
    }
   }
  ],

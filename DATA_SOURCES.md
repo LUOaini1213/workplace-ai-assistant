@@ -31,7 +31,8 @@ the index or a model:
   (or address when there is no full name), so one person posting from two addresses gets one id;
 - the full names and unambiguous first names of senders are replaced by the same pseudonyms in message
   bodies and subject lines, and a handle written in brackets right after such a name is dropped; names of
-  people who never post, nicknames and handles written elsewhere are not caught;
+  people who never post, nicknames, handles written elsewhere, and the given name of a sender whose display
+  name puts the surname first are not caught;
 - email addresses, phone numbers, card numbers that pass the Luhn check, national-ID shapes, IP addresses
   and secret-looking strings are replaced by placeholders such as `[EMAIL]`;
 - the salt is in the code, so the pseudonyms keep names out of prompts and committed files but are not

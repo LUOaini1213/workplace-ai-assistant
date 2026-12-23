@@ -1,8 +1,10 @@
 """The evaluation rules on hand-made outputs, and the metric arithmetic."""
+from types import SimpleNamespace
+
 import pytest
 
-from wpa.evaluation import (arg_ok, call_matches, groups_match, score_digest, score_qa, score_unanswerable,
-                            summarise, world_ok)
+from wpa.evaluation import (arg_ok, call_matches, groups_match, require_reference_index, score_digest, score_qa,
+                            score_unanswerable, summarise, world_ok)
 from wpa.tools import ToolRegistry
 
 TASK = {"key_points": [["alpha"], ["beta"], ["gamma"]],
@@ -113,3 +115,9 @@ def test_summary_arithmetic():
     assert s["citation"] == {"answered": 2, "gold_hit_rate": 0.5, "precision_mean": 0.5}
     assert s["tokens_per_task"] == 4.0              # (30 prompt + 6 completion tokens) / 9 tasks
     assert s["success_by_type"]["digest"] is None and s["count_by_type"]["qa"] == 3
+
+
+def test_scores_are_not_recorded_on_the_hashing_fallback_index():
+    require_reference_index(SimpleNamespace(embedder=SimpleNamespace(name="BAAI/bge-small-en-v1.5-numpy")))
+    with pytest.raises(SystemExit, match="hashing-256"):
+        require_reference_index(SimpleNamespace(embedder=SimpleNamespace(name="hashing-256")))

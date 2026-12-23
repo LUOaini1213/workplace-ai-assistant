@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from wpa.evaluation import load_tasks  # noqa: E402
+from wpa.evaluation import load_tasks, require_reference_index  # noqa: E402
 from wpa.index import Index, Retriever  # noqa: E402
 
 
@@ -28,6 +28,7 @@ def rnd(x):
 
 def main() -> int:
     ix = Index.load(ROOT / "data" / "index")
+    require_reference_index(ix)
     r = Retriever(ix)
     tasks = load_tasks(ROOT / "eval" / "tasks" / "v1" / "tasks.jsonl")
     qa = [t for t in tasks if t["type"] == "qa"]
